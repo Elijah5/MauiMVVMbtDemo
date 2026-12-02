@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell
+x:Class="MauiMVVMbtDemo.AppShell"
+xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+xmlns:local="clr-namespace:MauiMVVMbtDemo.View"
+Shell.FlyoutBehavior="Flyout"
+Title="MauiMVVMbtDemo">
+    <FlyoutItem Title="Solar Data">
+        <ShellContent ContentTemplate="{DataTemplate local:MainPage}" Route="MainPage"/>
+    </FlyoutItem>
+    <FlyoutItem Title="Solar Line Graph">
+        <ShellContent ContentTemplate="{DataTemplate local:GraphView}" Route="GraphView"/>
+    </FlyoutItem>
+    <FlyoutItem Title="Raw Data">
+        <ShellContent ContentTemplate="{DataTemplate local:RawDataView}" Route="RawDataView"/>
+    </FlyoutItem>
+</Shell>
