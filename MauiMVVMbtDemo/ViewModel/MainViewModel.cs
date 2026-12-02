@@ -7,6 +7,8 @@ using MauiMVVMbtDemo.Utils;
 using Plugin.BLE.Abstractions;
 using Plugin.BLE.Abstractions.EventArgs;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Text;
 
 namespace MauiMVVMbtDemo.ViewModel;
 
@@ -56,8 +58,6 @@ public partial class MainViewModel : ObservableObject
         adapter.ScanTimeout = BleConstants.SCAN_TIMEOUT_MS;
         adapter.ScanMode = ScanMode.LowLatency;
         adapter.DeviceDiscovered += Adapter_DeviceDiscovered;
-        adapter.DeviceDisconnected += Adapter_DeviceDisconnected;
-        adapter.DeviceConnectionLost += Adapter_DeviceConnectionLost;
         adapter.DeviceDisconnected += Adapter_DeviceDisconnected;
         adapter.DeviceConnectionLost += Adapter_DeviceConnectionLost;
     }
@@ -142,9 +142,18 @@ public partial class MainViewModel : ObservableObject
                 await DisconnectAsync("Packet characteristic not found");
                 return;
             }
+
+            if (!packetCharacteristic.CanUpdate)
+            {
+                await DisconnectAsync("No Notify on the Meadow - deploy the latest meadowBTport");
+                return;
+            }
+
             IsConnected = true;
             ConnectText = "Disconnect";
             BleStatus = $"Connected to {device.Name}";
+            PacketCount = 0;
+            await StartNotificationsAsync();
         }
         catch (Exception ex)
         {
@@ -194,6 +203,7 @@ public partial class MainViewModel : ObservableObject
     // ---------- [METHOD] Bluetooth Disconnect ----------
     async Task DisconnectAsync(string status)
     {
+        await StopNotificationsAsync();
         IDevice? device = connectedDevice;
         ClearConnection(status);
         // the connect never got that far (for example, all tries failed): there is no link to close
@@ -209,6 +219,7 @@ public partial class MainViewModel : ObservableObject
     // ---------- [METHOD] Bluetooth Clear Connection State ----------
     void ClearConnection(string status)
     {
+        DetachNotifications();
         connectedDevice = null;
         packetCharacteristic = null;
         IsConnected = false;
@@ -256,4 +267,52 @@ public partial class MainViewModel : ObservableObject
     {
         MainThread.BeginInvokeOnMainThread(() => ClearConnection($"Connection lost: {e.ErrorMessage}"));
     }
+
+    // ---------- [BLUETOOTH] notifications: the Meadow pushes each packet ----------
+    bool notificationsOn;
+    [ObservableProperty]
+    string rawPacket = "";
+    [ObservableProperty]
+    int packetCount;
+    async Task StartNotificationsAsync()
+    {
+        ICharacteristic? characteristic = packetCharacteristic;
+        if (characteristic == null)
+            return;
+        characteristic.ValueUpdated += PacketCharacteristic_ValueUpdated;
+        await characteristic.StartUpdatesAsync(); // subscribe: writes the Meadow's CCCD
+        notificationsOn = true;
+    }
+    // unsubscribe while still connected
+    async Task StopNotificationsAsync()
+    {
+        if (packetCharacteristic != null && notificationsOn)
+        {
+            try { await packetCharacteristic.StopUpdatesAsync(); }
+            catch (Exception ex) { Debug.WriteLine($"StopUpdates failed: {ex.Message}"); }
+        }
+    }
+    // unhook the event (also used when the link is already gone)
+    void DetachNotifications()
+    {
+        if (packetCharacteristic != null)
+            packetCharacteristic.ValueUpdated -= PacketCharacteristic_ValueUpdated;
+        notificationsOn = false;
+    }
+    // runs on a Bluetooth thread for every notification, 10 times a second
+    void PacketCharacteristic_ValueUpdated(object? sender, CharacteristicUpdatedEventArgs e)
+    {
+        byte[] data = e.Characteristic.Value;
+        if (data == null || data.Length == 0)
+            return;
+        // turn it into a string now: Value changes again with the next notification
+        string newPacket = Encoding.UTF8.GetString(data);
+        MainThread.BeginInvokeOnMainThread(() => ProcessPacket(newPacket));
+    }
+    void ProcessPacket(string newPacket)
+    {
+        PacketCount++;
+        RawPacket = newPacket.TrimEnd('\r', '\n', '\0');
+    }
+
 }
