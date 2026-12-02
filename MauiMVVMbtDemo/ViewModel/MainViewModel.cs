@@ -2,28 +2,258 @@
 using CommunityToolkit.Mvvm.Input;
 using Plugin.BLE;
 using Plugin.BLE.Abstractions.Contracts;
+using MauiMVVMbtDemo.Helpers;
+using MauiMVVMbtDemo.Utils;
+using Plugin.BLE.Abstractions;
+using Plugin.BLE.Abstractions.EventArgs;
+using System.Collections.ObjectModel;
+
 namespace MauiMVVMbtDemo.ViewModel;
 
+// ---------- [CLASS] MainViewModel ----------
 public partial class MainViewModel : ObservableObject
 {
+    // ---------- [PROPERTIES] Observable - Bluetooth Status ----------
     [ObservableProperty]
     string bleStatus = "Not connected";
-    int clickCount;
-    [RelayCommand]
-    void Test()
-    {
-        clickCount++;
-        BleStatus = $"Test button pressed {clickCount} times";
-    }
 
-    // ---------- [BLUETOOTH] ----------
+    // ---------- [PROPERTIES] Observable - Device Selection ----------
+    [ObservableProperty]
+    int selectedDeviceIndex = -1;
+
+    // ---------- [PROPERTIES] Observable - Scan State ----------
+    [ObservableProperty]
+    bool isScanning;
+
+    // ---------- [PROPERTIES] Observable - Connection State ----------
+    [ObservableProperty]
+    bool isConnected;
+
+    [ObservableProperty]
+    string connectText = "Connect";
+
+    // ---------- [PROPERTIES] Collections - Device Names ----------
+    public ObservableCollection<string> DeviceNames { get; } = new();
+
+    // ---------- [FIELDS] Bluetooth - Adapter & LE ----------
     readonly IBluetoothLE bluetoothLE = CrossBluetoothLE.Current;
+    readonly IAdapter adapter = CrossBluetoothLE.Current.Adapter;
+
+    // ---------- [FIELDS] Bluetooth - Device List ----------
+    readonly List<IDevice> devices = new(); // devices found by the last scan
+
+    // ---------- [FIELDS] Bluetooth - Connected Device ----------
+    IDevice? connectedDevice;
+    ICharacteristic? packetCharacteristic; // "newBTpacket" on the Meadow
+
+    // ---------- [CONSTRUCTOR] MainViewModel ----------
     public MainViewModel()
     {
         BleStatus = $"Bluetooth: {bluetoothLE.State}";
         bluetoothLE.StateChanged += (s, e) =>
-        MainThread.BeginInvokeOnMainThread(() => BleStatus = $"Bluetooth: {e.NewState}");
+            MainThread.BeginInvokeOnMainThread(() => BleStatus = $"Bluetooth: {e.NewState}");
+
+        adapter.ScanTimeout = BleConstants.SCAN_TIMEOUT_MS;
+        adapter.ScanMode = ScanMode.LowLatency;
+        adapter.DeviceDiscovered += Adapter_DeviceDiscovered;
+        adapter.DeviceDisconnected += Adapter_DeviceDisconnected;
+        adapter.DeviceConnectionLost += Adapter_DeviceConnectionLost;
+        adapter.DeviceDisconnected += Adapter_DeviceDisconnected;
+        adapter.DeviceConnectionLost += Adapter_DeviceConnectionLost;
     }
 
+    // ---------- [COMMAND] Bluetooth Scan ----------
+    [RelayCommand]
+    async Task ScanAsync()
+    {
+        if (IsScanning || IsConnected)
+            return;
 
+        if (!await MyBluetoothPermission.RequestAsync())
+        {
+            BleStatus = "Bluetooth permission was not granted";
+            return;
+        }
+
+        if (!bluetoothLE.IsOn)
+        {
+            BleStatus = "Bluetooth is off";
+            return;
+        }
+
+        devices.Clear();
+        DeviceNames.Clear();
+        SelectedDeviceIndex = -1;
+        IsScanning = true;
+        BleStatus = "Scanning...";
+
+        try
+        {
+            // returns after ScanTimeout, or when StopScanningForDevicesAsync is called
+            await adapter.StartScanningForDevicesAsync();
+        }
+        catch (Exception ex)
+        {
+            BleStatus = $"Scan failed: {ex.Message}";
+            return;
+        }
+        finally
+        {
+            IsScanning = false;
+        }
+
+        BleStatus = SelectedDeviceIndex >= 0
+            ? $"Found {DeviceNames[SelectedDeviceIndex]} - press Connect"
+            : $"Found {devices.Count} device(s)";
+    }
+
+    // ---------- [COMMAND] Bluetooth Connect/Disconnect Toggle ----------
+    [RelayCommand]
+    async Task ConnectDisconnectAsync()
+    {
+        // the button is a toggle: when already connected, this press means "Disconnect"
+        if (IsConnected)
+        {
+            await DisconnectAsync("Disconnected");
+            return;
+        }
+        // no device picked yet (the picker's index is -1): there is nothing to connect to
+        IDevice? device = devices.ElementAtOrDefault(SelectedDeviceIndex);
+        if (device == null)
+        {
+            BleStatus = "Scan and pick a device first";
+            return;
+        }
+        try
+        {
+            // a scan may still be running: stop it, because Android can't scan and connect reliably at once
+            if (adapter.IsScanning)
+                await adapter.StopScanningForDevicesAsync();
+            await Task.Delay(BleConstants.CONNECT_DELAY_MS); // Android: connecting right after a scan often fails
+            await ConnectWithRetryAsync(device);
+            connectedDevice = device;
+            // a notification carries at most MTU - 3 bytes; Android starts at 23, so ask for more
+            // (Windows negotiates the MTU by itself)
+            await device.RequestMtuAsync(BleConstants.REQUESTED_MTU);
+            // connected, but this isn't a Meadow running meadowBTport: give up cleanly
+            packetCharacteristic = await FindPacketCharacteristicAsync(device);
+            if (packetCharacteristic == null)
+            {
+                await DisconnectAsync("Packet characteristic not found");
+                return;
+            }
+            IsConnected = true;
+            ConnectText = "Disconnect";
+            BleStatus = $"Connected to {device.Name}";
+        }
+        catch (Exception ex)
+        {
+            await DisconnectAsync($"Connect failed: {ex.Message}");
+        }
+    }
+
+    // ---------- [METHOD] Bluetooth Connect with Retry Logic ----------
+    async Task ConnectWithRetryAsync(IDevice device)
+    {
+        // forceBleTransport: never try classic Bluetooth (Android error 133)
+        var parameters = new ConnectParameters(autoConnect: false, forceBleTransport: true);
+        for (int attempt = 1; attempt <= BleConstants.CONNECT_ATTEMPTS; attempt++)
+        {
+            try
+            {
+                BleStatus = $"Connecting to {device.Name} (try {attempt} of {BleConstants.CONNECT_ATTEMPTS})...";
+                await adapter.ConnectToDeviceAsync(device, parameters);
+                return; // connected
+            }
+            catch (Exception)
+            {
+                // out of tries: pass the error up, so ConnectDisconnectAsync shows "Connect failed"
+                if (attempt == BleConstants.CONNECT_ATTEMPTS)
+                    throw;
+                await Task.Delay(BleConstants.CONNECT_RETRY_DELAY_MS); // Android error 133 is often a one-off
+            }
+        }
+    }
+
+    // ---------- [METHOD] Bluetooth Find Packet Characteristic ----------
+    async Task<ICharacteristic?> FindPacketCharacteristicAsync(IDevice device)
+    {
+        // find service 125, then the packet characteristic inside it
+        Guid packetId = Guid.Parse(BleConstants.PACKET_CHARACTERISTIC);
+        foreach (IService service in await device.GetServicesAsync())
+        {
+            // "0000007d-0000-1000-8000-00805f9b34fb" -> 0x007d = 125
+            int shortId = int.Parse(service.Id.ToString().Substring(4, 4), System.Globalization.NumberStyles.HexNumber);
+            // skip the standard services every BLE device has, until we reach the Meadow's service 125
+            if (shortId == BleConstants.SERVICE_ID)
+                return await service.GetCharacteristicAsync(packetId);
+        }
+        return null;
+    }
+
+    // ---------- [METHOD] Bluetooth Disconnect ----------
+    async Task DisconnectAsync(string status)
+    {
+        IDevice? device = connectedDevice;
+        ClearConnection(status);
+        // the connect never got that far (for example, all tries failed): there is no link to close
+        if (device == null)
+            return;
+        try
+        {
+            await adapter.DisconnectDeviceAsync(device);
+        }
+        catch (Exception) { } // the link may already be gone
+    }
+
+    // ---------- [METHOD] Bluetooth Clear Connection State ----------
+    void ClearConnection(string status)
+    {
+        connectedDevice = null;
+        packetCharacteristic = null;
+        IsConnected = false;
+        ConnectText = "Connect";
+        BleStatus = status;
+    }
+
+    // ---------- [EVENT HANDLER] Bluetooth Adapter - Device Discovered ----------
+    void Adapter_DeviceDiscovered(object? sender, DeviceEventArgs e)
+    {
+        IDevice device = e.Device;
+        if (string.IsNullOrEmpty(device.Name))
+            return;
+
+        MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            if (devices.Any(d => d.Id == device.Id))
+                return;
+
+            devices.Add(device);
+            DeviceNames.Add(device.Name);
+
+            // stop as soon as a Meadow shows up, and select it
+            if (SelectedDeviceIndex < 0 && device.Name.Contains(BleConstants.DEVICE_NAME_FILTER))
+            {
+                SelectedDeviceIndex = devices.Count - 1;
+                await adapter.StopScanningForDevicesAsync();
+            }
+        });
+    }
+
+    // ---------- [EVENT HANDLER] Bluetooth Adapter - Device Disconnected ----------
+    void Adapter_DeviceDisconnected(object? sender, DeviceEventArgs e)
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            // the adapter reports any device that disconnects: react only when it's ours
+            if (e.Device.Id == connectedDevice?.Id)
+                ClearConnection("Disconnected by device");
+        });
+    }
+
+    // ---------- [EVENT HANDLER] Bluetooth Adapter - Connection Lost ----------
+    void Adapter_DeviceConnectionLost(object? sender, DeviceErrorEventArgs e)
+    {
+        MainThread.BeginInvokeOnMainThread(() => ClearConnection($"Connection lost: {e.ErrorMessage}"));
+    }
 }
