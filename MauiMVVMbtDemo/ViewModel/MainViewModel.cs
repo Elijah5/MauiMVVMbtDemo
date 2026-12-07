@@ -163,7 +163,7 @@ public partial class MainViewModel : ObservableObject
             IsConnected = true;
             ConnectText = "Disconnect";
             BleStatus = $"Connected to {device.Name}";
-            PacketCount = 0;
+            ResetCounters();
             await StartNotificationsAsync();
         }
         catch (Exception ex)
