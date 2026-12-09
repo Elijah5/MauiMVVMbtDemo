@@ -7,12 +7,10 @@ using MauiMVVMbtDemo.Utils;
 using Plugin.BLE.Abstractions;
 using Plugin.BLE.Abstractions.EventArgs;
 using System.Collections.ObjectModel;
-using System.Diagnostics;
-using System.Text;
-using MauiMVVMbtDemo.Model;
+
 namespace MauiMVVMbtDemo.ViewModel;
 
-// ---------- [CLASS] MainViewModel ----------
+// Bluetooth and UI state management with MVVM Toolkit
 public partial class MainViewModel : ObservableObject
 {
     // ---------- [PROPERTIES] Observable - Bluetooth Status ----------
@@ -42,11 +40,11 @@ public partial class MainViewModel : ObservableObject
     readonly IAdapter adapter = CrossBluetoothLE.Current.Adapter;
 
     // ---------- [FIELDS] Bluetooth - Device List ----------
-    readonly List<IDevice> devices = new(); // devices found by the last scan
+    readonly List<IDevice> devices = new();
 
     // ---------- [FIELDS] Bluetooth - Connected Device ----------
     IDevice? connectedDevice;
-    ICharacteristic? packetCharacteristic; // "newBTpacket" on the Meadow
+    ICharacteristic? packetCharacteristic;
 
     // ---------- [CONSTRUCTOR] MainViewModel ----------
     public MainViewModel()
@@ -61,17 +59,6 @@ public partial class MainViewModel : ObservableObject
         adapter.DeviceDisconnected += Adapter_DeviceDisconnected;
         adapter.DeviceConnectionLost += Adapter_DeviceConnectionLost;
     }
-
-    // ---------- [DATA] ----------
-    public SolarData SolarData { get; } = new SolarData();
-    [ObservableProperty] int goodPackets;
-    [ObservableProperty] int badPackets;
-    [ObservableProperty] int skippedPackets; // packet numbers that never arrived
-    [ObservableProperty] int duplicatePackets; // the same packet twice in a row
-    [ObservableProperty] double packetsPerSecond;
-    int lastPacketNumber = -1;
-    int packetsThisSecond;
-    readonly Stopwatch rateTimer = new();
 
     // ---------- [COMMAND] Bluetooth Scan ----------
     [RelayCommand]
@@ -163,8 +150,6 @@ public partial class MainViewModel : ObservableObject
             IsConnected = true;
             ConnectText = "Disconnect";
             BleStatus = $"Connected to {device.Name}";
-            ResetCounters();
-            await StartNotificationsAsync();
         }
         catch (Exception ex)
         {
@@ -175,7 +160,7 @@ public partial class MainViewModel : ObservableObject
     // ---------- [METHOD] Bluetooth Connect with Retry Logic ----------
     async Task ConnectWithRetryAsync(IDevice device)
     {
-        // forceBleTransport: never try classic Bluetooth (Android error 133)
+        // Android: Retry on error 133
         var parameters = new ConnectParameters(autoConnect: false, forceBleTransport: true);
         for (int attempt = 1; attempt <= BleConstants.CONNECT_ATTEMPTS; attempt++)
         {
@@ -198,13 +183,11 @@ public partial class MainViewModel : ObservableObject
     // ---------- [METHOD] Bluetooth Find Packet Characteristic ----------
     async Task<ICharacteristic?> FindPacketCharacteristicAsync(IDevice device)
     {
-        // find service 125, then the packet characteristic inside it
+        // Service 125 contains the packet characteristic
         Guid packetId = Guid.Parse(BleConstants.PACKET_CHARACTERISTIC);
         foreach (IService service in await device.GetServicesAsync())
         {
-            // "0000007d-0000-1000-8000-00805f9b34fb" -> 0x007d = 125
             int shortId = int.Parse(service.Id.ToString().Substring(4, 4), System.Globalization.NumberStyles.HexNumber);
-            // skip the standard services every BLE device has, until we reach the Meadow's service 125
             if (shortId == BleConstants.SERVICE_ID)
                 return await service.GetCharacteristicAsync(packetId);
         }
@@ -214,7 +197,6 @@ public partial class MainViewModel : ObservableObject
     // ---------- [METHOD] Bluetooth Disconnect ----------
     async Task DisconnectAsync(string status)
     {
-        await StopNotificationsAsync();
         IDevice? device = connectedDevice;
         ClearConnection(status);
         // the connect never got that far (for example, all tries failed): there is no link to close
@@ -230,7 +212,6 @@ public partial class MainViewModel : ObservableObject
     // ---------- [METHOD] Bluetooth Clear Connection State ----------
     void ClearConnection(string status)
     {
-        DetachNotifications();
         connectedDevice = null;
         packetCharacteristic = null;
         IsConnected = false;
@@ -253,7 +234,7 @@ public partial class MainViewModel : ObservableObject
             devices.Add(device);
             DeviceNames.Add(device.Name);
 
-            // stop as soon as a Meadow shows up, and select it
+            // Auto-select Meadow when found
             if (SelectedDeviceIndex < 0 && device.Name.Contains(BleConstants.DEVICE_NAME_FILTER))
             {
                 SelectedDeviceIndex = devices.Count - 1;
@@ -278,140 +259,4 @@ public partial class MainViewModel : ObservableObject
     {
         MainThread.BeginInvokeOnMainThread(() => ClearConnection($"Connection lost: {e.ErrorMessage}"));
     }
-
-    // ---------- [BLUETOOTH] notifications: the Meadow pushes each packet ----------
-    bool notificationsOn;
-    [ObservableProperty]
-    string rawPacket = "";
-    [ObservableProperty]
-    int packetCount;
-    [ObservableProperty]
-    string sendText = "###1111196"; // [SEND] bound to the Entry on the Raw Data page
-    [ObservableProperty]
-    string sendStatus = ""; // [SEND] shown under the Send button
-    async Task StartNotificationsAsync()
-    {
-        ICharacteristic? characteristic = packetCharacteristic;
-        if (characteristic == null)
-            return;
-        characteristic.ValueUpdated += PacketCharacteristic_ValueUpdated;
-        await characteristic.StartUpdatesAsync(); // subscribe: writes the Meadow's CCCD
-        notificationsOn = true;
-    }
-    // unsubscribe while still connected
-    async Task StopNotificationsAsync()
-    {
-        if (packetCharacteristic != null && notificationsOn)
-        {
-            try { await packetCharacteristic.StopUpdatesAsync(); }
-            catch (Exception ex) { Debug.WriteLine($"StopUpdates failed: {ex.Message}"); }
-        }
-    }
-    // unhook the event (also used when the link is already gone)
-    void DetachNotifications()
-    {
-        if (packetCharacteristic != null)
-            packetCharacteristic.ValueUpdated -= PacketCharacteristic_ValueUpdated;
-        notificationsOn = false;
-    }
-    // runs on a Bluetooth thread for every notification, 10 times a second
-    void PacketCharacteristic_ValueUpdated(object? sender, CharacteristicUpdatedEventArgs e)
-    {
-        byte[] data = e.Characteristic.Value;
-        if (data == null || data.Length == 0)
-            return;
-        // turn it into a string now: Value changes again with the next notification
-        string newPacket = Encoding.UTF8.GetString(data);
-        MainThread.BeginInvokeOnMainThread(() => ProcessPacket(newPacket));
-    }
-
-    // ---------- [BLUETOOTH] [SEND] send a control packet to the Meadow ----------
-    // bound to the Send button on the Raw Data page; sends the text in the Entry (SendText)
-    [RelayCommand]
-    async Task SendAsync()
-    {
-        // [SEND] 1. check there is a connection and something to send
-        ICharacteristic? characteristic = packetCharacteristic;
-        if (characteristic == null)
-        {
-            SendStatus = "Not connected - connect first";
-            return;
-        }
-        if (string.IsNullOrWhiteSpace(SendText))
-        {
-            SendStatus = "Nothing to send";
-            return;
-        }
-        // [SEND] 2. add \r\n like the USB version and convert to ASCII bytes
-        string messageOut = SendText.Trim() + "\r\n";
-        byte[] messageBytes = Encoding.ASCII.GetBytes(messageOut);
-        if (messageBytes.Length > BleConstants.MAX_WRITE_LENGTH)
-        {
-            SendStatus = $"Too long - the Meadow accepts up to {BleConstants.MAX_WRITE_LENGTH} characters";
-            return;
-        }
-        // [SEND] 3. write it - the Meadow runs BluetoothMessage_Received on every write
-        try
-        {
-            await characteristic.WriteAsync(messageBytes);
-            SendStatus = $"Sent {messageOut.TrimEnd()}";
-        }
-        catch (Exception ex)
-        {
-            SendStatus = $"Send failed: {ex.Message}";
-        }
-    }
-
-    // [DATA] check, count, parse and display a packet (runs on the UI thread)
-    void ProcessPacket(string newPacket)
-    {
-        PacketCount++;
-        RawPacket = newPacket.TrimEnd('\r', '\n', '\0');
-        if (!SolarData.IsValidPacket(newPacket) ||
-        !int.TryParse(newPacket.Substring(3, 3), out int packetNumber))
-        {
-            BadPackets++;
-            return;
-        }
-        // packet numbers count 000-999, then wrap back to 000
-        if (packetNumber == lastPacketNumber)
-        {
-            DuplicatePackets++; // already shown
-            return;
-        }
-        if (lastPacketNumber >= 0)
-            SkippedPackets += (packetNumber - lastPacketNumber + 1000) % 1000 - 1;
-        lastPacketNumber = packetNumber;
-        GoodPackets++;
-        UpdatePacketRate();
-        SolarData.ValidPacket = RawPacket;
-        SolarData.ParseSolarData(newPacket);
-        SolarData.SolarVoltage = SolarData.GetVoltage(SolarData.analogVoltage[0]);
-    }
-    // [DATA] good packets per second, published once a second
-    void UpdatePacketRate()
-    {
-        if (!rateTimer.IsRunning)
-            rateTimer.Start();
-        packetsThisSecond++;
-        if (rateTimer.ElapsedMilliseconds >= 1000)
-        {
-            PacketsPerSecond = Math.Round(packetsThisSecond * 1000.0 / rateTimer.ElapsedMilliseconds, 1);
-            packetsThisSecond = 0;
-            rateTimer.Restart();
-        }
-    }
-    void ResetCounters()
-    {
-        PacketCount = 0;
-        GoodPackets = 0;
-        BadPackets = 0;
-        SkippedPackets = 0;
-        DuplicatePackets = 0;
-        PacketsPerSecond = 0;
-        lastPacketNumber = -1;
-        packetsThisSecond = 0;
-        rateTimer.Reset();
-    }
-
 }

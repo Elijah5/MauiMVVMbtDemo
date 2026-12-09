@@ -1,14 +1,22 @@
 ﻿namespace MauiMVVMbtDemo.Utils;
 
+// Bluetooth and application configuration constants
 public static class BleConstants
 {
-    public const string DEVICE_NAME_FILTER = "Meadow"; // Meadow advertises "MeadowSolar"
-    public const ushort SERVICE_ID = 125; // the Meadow's service number
-    public const string PACKET_CHARACTERISTIC = "5a5a5a56-69ab-4a49-a2f2-de5b292458f3"; // Read | Write | Notify
+    // Device identification
+    public const string DEVICE_NAME_FILTER = "Meadow";
+    public const ushort SERVICE_ID = 125;
+    public const string PACKET_CHARACTERISTIC = "5a5a5a56-69ab-4a49-a2f2-de5b292458f3";
+
+    // Scan timing
     public const int SCAN_TIMEOUT_MS = 5000;
-    public const int CONNECT_DELAY_MS = 500; // Android: pause after the scan stops
-    public const int CONNECT_ATTEMPTS = 3; // Android: retries for error 133
+
+    // Connection timing (Android delays)
+    public const int CONNECT_DELAY_MS = 500;
+    public const int CONNECT_ATTEMPTS = 3;
     public const int CONNECT_RETRY_DELAY_MS = 1000;
-    public const int REQUESTED_MTU = 100; // room for the 39-byte packet in one notification
-    public const int MAX_WRITE_LENGTH = 40; // [SEND] maxLength of the characteristic in meadowBTport
+
+    // MTU and packet sizing
+    public const int REQUESTED_MTU = 100;
+    public const int MAX_WRITE_LENGTH = 40;
 }

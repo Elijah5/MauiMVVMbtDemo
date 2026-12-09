@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
+<!-- Raw packet data display and transmission page -->
 <ContentPage
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
@@ -10,29 +11,40 @@
     <VerticalStackLayout
         Padding="20"
         Spacing="10">
+        
+        <!-- Page title -->
         <Label
             Text="Raw Data"
             FontSize="24" />
+        
+        <!-- Connection status -->
         <Label Text="{Binding BleStatus}" />
-        <Label Text="{Binding RawPacket}" FontFamily="Consolas" FontSize="16"/>
+        
+        <!-- Raw packet hex display -->
+        <Label 
+            Text="{Binding RawPacket}" 
+            FontFamily="Consolas" 
+            FontSize="16" />
+        
+        <!-- Packet statistics -->
         <HorizontalStackLayout>
-            <Label Text="Packets received: "/>
-            <Label Text="{Binding PacketCount}"/>
+            <Label Text="Packets received: " />
+            <Label Text="{Binding PacketCount}" />
         </HorizontalStackLayout>
 
-        <Label Text="{Binding GoodPackets, StringFormat='Good packets: {0}'}"/>
-        <Label Text="{Binding BadPackets, StringFormat='Bad packets: {0}'}"/>
-        <Label Text="{Binding SkippedPackets, StringFormat='Skipped packets: {0}'}"/>
-        <Label Text="{Binding DuplicatePackets, StringFormat='Duplicate packets: {0}'}"/>
-        <Label Text="{Binding PacketsPerSecond, StringFormat='Packets per second: {0}'}"/>
+        <Label Text="{Binding GoodPackets, StringFormat='Good packets: {0}'}" />
+        <Label Text="{Binding BadPackets, StringFormat='Bad packets: {0}'}" />
+        <Label Text="{Binding SkippedPackets, StringFormat='Skipped packets: {0}'}" />
+        <Label Text="{Binding DuplicatePackets, StringFormat='Duplicate packets: {0}'}" />
+        <Label Text="{Binding PacketsPerSecond, StringFormat='Packets per second: {0}'}" />
 
-        <!-- [SEND] ###1111196 turns all four outputs on; ###0000192 turns them off -->
-        <Label Text="Send to Meadow (###bbbbCHK sets outputs D06-D09):" Margin="0,20,0,0"/>
+        <!-- Send controls to Meadow -->
+        <Label Text="Send to Meadow (###bbbbCHK sets outputs D06-D09):" Margin="0,20,0,0" />
         <HorizontalStackLayout Spacing="10">
-            <Button Text="Send" Command="{Binding SendCommand}"/>
-            <Entry Text="{Binding SendText}" WidthRequest="160"/>
+            <Button Text="Send" Command="{Binding SendCommand}" />
+            <Entry Text="{Binding SendText}" WidthRequest="160" />
         </HorizontalStackLayout>
-        <Label Text="{Binding SendStatus}"/>
+        <Label Text="{Binding SendStatus}" />
     </VerticalStackLayout>
 
 </ContentPage>
