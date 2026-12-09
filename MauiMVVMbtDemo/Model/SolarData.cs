@@ -18,10 +18,6 @@ public partial class SolarData : ObservableObject
     [ObservableProperty]
     string batteryVoltage = "";
 
-    // Battery current display (milliamps)
-    [ObservableProperty]
-    string batteryCurrent = "";
-
     // Load current display (milliamps)
     [ObservableProperty]
     string loadCurrent = "";
@@ -34,7 +30,7 @@ public partial class SolarData : ObservableObject
     // Checksum = sum of characters 3 to 33, mod 1000
 
     // Computed voltage and current values
-    public double SolarV, BatteryV, BatteryA, LoadA;
+    public double SolarV, BatteryV, LoadA;
 
     // ---------- [CALIBRATION] Hardware-Specific Configuration ----------
     // Edit these values to match your circuit schematic
@@ -42,18 +38,15 @@ public partial class SolarData : ObservableObject
     // Analog channel assignments (0-5 = A00-A05)
     const int CH_SOLAR_V = 0;
     const int CH_BATT_V = 1;
-    const int CH_BATT_I = 2;
-    const int CH_LOAD_I = 3;
+    const int CH_LED1_SENSE = 4;
+    const int CH_LED2_SENSE = 3;
 
     // Voltage divider gains: (Rtop + Rbottom) / Rbottom
     const double SOLAR_V_GAIN = 1.0;
     const double BATT_V_GAIN = 1.0;
 
-    // Current sense calibration: shunt resistance × amplifier gain
-    const double BATT_I_VOLTS_PER_AMP = 1.0;
-    const double BATT_I_ZERO_V = 0.0;    // Pin voltage at zero current
-    const double LOAD_I_VOLTS_PER_AMP = 1.0;
-    const double LOAD_I_ZERO_V = 0.0;
+    // PCB guide: R9 and R10 are 100 Ω LED series resistors
+    const double LED_SENSE_RESISTOR_OHMS = 100.0;
 
     // ---------- [METHOD] Validate Packet Checksum ----------
     // Verifies packet format and checksum validity
@@ -85,14 +78,14 @@ public partial class SolarData : ObservableObject
         SolarV = analogVoltage[CH_SOLAR_V] / 1000.0 * SOLAR_V_GAIN;
         BatteryV = analogVoltage[CH_BATT_V] / 1000.0 * BATT_V_GAIN;
 
-        // Convert current sensor voltage to amperes using zero offset
-        BatteryA = (analogVoltage[CH_BATT_I] / 1000.0 - BATT_I_ZERO_V) / BATT_I_VOLTS_PER_AMP;
-        LoadA = (analogVoltage[CH_LOAD_I] / 1000.0 - LOAD_I_ZERO_V) / LOAD_I_VOLTS_PER_AMP;
+        // A3 and A4 measure voltage drops across the LED series resistors.
+        double led1MilliAmps = Math.Max(0, (analogVoltage[CH_BATT_V] - analogVoltage[CH_LED1_SENSE]) / LED_SENSE_RESISTOR_OHMS);
+        double led2MilliAmps = Math.Max(0, (analogVoltage[CH_BATT_V] - analogVoltage[CH_LED2_SENSE]) / LED_SENSE_RESISTOR_OHMS);
+        LoadA = (led1MilliAmps + led2MilliAmps) / 1000.0;
 
         // Format for display
         SolarVoltage = SolarV.ToString("0.00 V");
         BatteryVoltage = BatteryV.ToString("0.00 V");
-        BatteryCurrent = (BatteryA * 1000).ToString("0 mA");
         LoadCurrent = (LoadA * 1000).ToString("0 mA");
     }
 

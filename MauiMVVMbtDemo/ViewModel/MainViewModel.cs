@@ -7,7 +7,9 @@ using MauiMVVMbtDemo.Utils;
 using Plugin.BLE.Abstractions;
 using Plugin.BLE.Abstractions.EventArgs;
 using System.Collections.ObjectModel;
-
+using System.Diagnostics;
+using System.Text;
+using MauiMVVMbtDemo.Model;
 namespace MauiMVVMbtDemo.ViewModel;
 
 // Bluetooth and UI state management with MVVM Toolkit
@@ -32,6 +34,33 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     string connectText = "Connect";
 
+    [ObservableProperty]
+    string rawPacket = "";
+
+    [ObservableProperty]
+    int packetCount;
+
+    [ObservableProperty]
+    int goodPackets;
+
+    [ObservableProperty]
+    int badPackets;
+
+    [ObservableProperty]
+    int skippedPackets;
+
+    [ObservableProperty]
+    int duplicatePackets;
+
+    [ObservableProperty]
+    double packetsPerSecond;
+
+    [ObservableProperty]
+    string sendText = "###1111196";
+
+    [ObservableProperty]
+    string sendStatus = "";
+
     // ---------- [PROPERTIES] Collections - Device Names ----------
     public ObservableCollection<string> DeviceNames { get; } = new();
 
@@ -45,6 +74,13 @@ public partial class MainViewModel : ObservableObject
     // ---------- [FIELDS] Bluetooth - Connected Device ----------
     IDevice? connectedDevice;
     ICharacteristic? packetCharacteristic;
+    bool notificationsOn;
+    int lastPacketNumber = -1;
+    int packetsThisSecond;
+    readonly Stopwatch rateTimer = new();
+
+    public SolarData SolarData { get; } = new();
+    public SolarBoard SolarBoard { get; } = new();
 
     // ---------- [CONSTRUCTOR] MainViewModel ----------
     public MainViewModel()
@@ -147,6 +183,8 @@ public partial class MainViewModel : ObservableObject
                 return;
             }
 
+            ResetCounters();
+            await StartNotificationsAsync();
             IsConnected = true;
             ConnectText = "Disconnect";
             BleStatus = $"Connected to {device.Name}";
@@ -197,6 +235,7 @@ public partial class MainViewModel : ObservableObject
     // ---------- [METHOD] Bluetooth Disconnect ----------
     async Task DisconnectAsync(string status)
     {
+        await StopNotificationsAsync();
         IDevice? device = connectedDevice;
         ClearConnection(status);
         // the connect never got that far (for example, all tries failed): there is no link to close
@@ -212,11 +251,166 @@ public partial class MainViewModel : ObservableObject
     // ---------- [METHOD] Bluetooth Clear Connection State ----------
     void ClearConnection(string status)
     {
+        DetachNotifications();
         connectedDevice = null;
         packetCharacteristic = null;
         IsConnected = false;
         ConnectText = "Connect";
         BleStatus = status;
+    }
+
+    // ---------- [METHOD] Bluetooth Start Packet Notifications ----------
+    async Task StartNotificationsAsync()
+    {
+        ICharacteristic? characteristic = packetCharacteristic;
+        if (characteristic == null)
+            return;
+
+        characteristic.ValueUpdated += PacketCharacteristic_ValueUpdated;
+        await characteristic.StartUpdatesAsync();
+        notificationsOn = true;
+    }
+
+    // ---------- [METHOD] Bluetooth Stop Packet Notifications ----------
+    async Task StopNotificationsAsync()
+    {
+        if (packetCharacteristic == null || !notificationsOn)
+            return;
+
+        try
+        {
+            await packetCharacteristic.StopUpdatesAsync();
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"StopUpdates failed: {ex.Message}");
+        }
+    }
+
+    // ---------- [METHOD] Bluetooth Detach Packet Notification Handler ----------
+    void DetachNotifications()
+    {
+        if (packetCharacteristic != null)
+            packetCharacteristic.ValueUpdated -= PacketCharacteristic_ValueUpdated;
+
+        notificationsOn = false;
+    }
+
+    // ---------- [EVENT HANDLER] Bluetooth Packet Notification ----------
+    void PacketCharacteristic_ValueUpdated(object? sender, CharacteristicUpdatedEventArgs e)
+    {
+        byte[] data = e.Characteristic.Value;
+        if (data == null || data.Length == 0)
+            return;
+
+        string packet = Encoding.UTF8.GetString(data);
+        MainThread.BeginInvokeOnMainThread(() => ProcessPacket(packet));
+    }
+
+    // ---------- [COMMAND] Send Control Text to Meadow ----------
+    [RelayCommand]
+    async Task SendAsync()
+    {
+        ICharacteristic? characteristic = packetCharacteristic;
+        if (characteristic == null)
+        {
+            SendStatus = "Not connected - connect first";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(SendText))
+        {
+            SendStatus = "Nothing to send";
+            return;
+        }
+
+        string message = SendText.Trim() + "\r\n";
+        byte[] messageBytes = Encoding.ASCII.GetBytes(message);
+        if (messageBytes.Length > BleConstants.MAX_WRITE_LENGTH)
+        {
+            SendStatus = $"Too long - the Meadow accepts up to {BleConstants.MAX_WRITE_LENGTH} characters";
+            return;
+        }
+
+        try
+        {
+            await characteristic.WriteAsync(messageBytes);
+            SendStatus = $"Sent {message.TrimEnd()}";
+        }
+        catch (Exception ex)
+        {
+            SendStatus = $"Send failed: {ex.Message}";
+        }
+    }
+
+    // ---------- [METHOD] Process Incoming Solar Packet ----------
+    void ProcessPacket(string packet)
+    {
+        PacketCount++;
+        RawPacket = packet.TrimEnd('\r', '\n', '\0');
+
+        if (!SolarData.IsValidPacket(packet) ||
+            !int.TryParse(packet.Substring(3, 3), out int packetNumber))
+        {
+            BadPackets++;
+            return;
+        }
+
+        if (packetNumber == lastPacketNumber)
+        {
+            DuplicatePackets++;
+            return;
+        }
+
+        if (lastPacketNumber >= 0)
+            SkippedPackets += (packetNumber - lastPacketNumber + 1000) % 1000 - 1;
+
+        lastPacketNumber = packetNumber;
+        try
+        {
+            SolarData.ParseSolarData(packet);
+            SolarBoard.UpdateCurrent(SolarData.analogVoltage[5], SolarData.BatteryV);
+            SolarData.ValidPacket = RawPacket;
+            GoodPackets++;
+            UpdatePacketRate();
+        }
+        catch (FormatException)
+        {
+            BadPackets++;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            BadPackets++;
+        }
+    }
+
+    // ---------- [METHOD] Update Valid Packet Rate ----------
+    void UpdatePacketRate()
+    {
+        if (!rateTimer.IsRunning)
+            rateTimer.Start();
+
+        packetsThisSecond++;
+        if (rateTimer.ElapsedMilliseconds >= 1000)
+        {
+            PacketsPerSecond = Math.Round(packetsThisSecond * 1000.0 / rateTimer.ElapsedMilliseconds, 1);
+            packetsThisSecond = 0;
+            rateTimer.Restart();
+        }
+    }
+
+    // ---------- [METHOD] Reset Packet Statistics ----------
+    void ResetCounters()
+    {
+        PacketCount = 0;
+        GoodPackets = 0;
+        BadPackets = 0;
+        SkippedPackets = 0;
+        DuplicatePackets = 0;
+        PacketsPerSecond = 0;
+        lastPacketNumber = -1;
+        packetsThisSecond = 0;
+        rateTimer.Reset();
     }
 
     // ---------- [EVENT HANDLER] Bluetooth Adapter - Device Discovered ----------
