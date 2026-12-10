@@ -52,6 +52,10 @@
                 SelectedIndex="{Binding SelectedDeviceIndex}"/>
             <!-- Bluetooth status display -->
             <Label Text="{Binding BleStatus}"/>
+            <HorizontalStackLayout>
+                <Entry Text="{Binding NumberOfPoints}" Keyboard="Numeric" WidthRequest="80"/>
+                <Label Text=" points on the graph" VerticalOptions="Center"/>
+            </HorizontalStackLayout>
         </VerticalStackLayout>
     </Shell.FlyoutFooter>
 

@@ -47,7 +47,7 @@ public partial class SolarBoard : ObservableObject
         get => $"{sessionMilliAmpHours:+0.0000;-0.0000;0.0000} mAh";
     }
 
-    //Displays the time elapsed since the SolarBoard session timer started
+    // Displays the time elapsed since the SolarBoard session timer started
     public string SessionElapsedDisplay
     {
         get
@@ -57,13 +57,13 @@ public partial class SolarBoard : ObservableObject
         }
     }
 
-    //Text binding for MainPage battery status label (from BatteryStatus)
+    // Text binding for MainPage battery status label (from BatteryStatus)
     public string DirectionText
     {
         get => BatteryStatus;
     }
 
-    //Indicator color changes to match the battery status
+    // Indicator color changes to match the battery status.
     public Color DirectionColor
     {
         get
@@ -191,9 +191,9 @@ public partial class SolarBoard : ObservableObject
             pendingStatusTimer.Reset();
         }
 
-        //Calculate battery charge/discharge power in milliwatts and update the display string
-        double powerMilliWatts = batteryVoltage * Math.Abs(CurrentMilliAmps);
-        PowerDisplay = powerMilliWatts.ToString("0.0 mW");
+        //Calculate battery charge/discharge power in watts and update the display string
+        double powerWatts = batteryVoltage * Math.Abs(CurrentMilliAmps);
+        PowerDisplay = powerWatts.ToString("0.0 mW");
 
         OnPropertyChanged(nameof(SessionElapsedDisplay));
 

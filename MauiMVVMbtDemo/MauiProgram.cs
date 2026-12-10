@@ -1,4 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
+using LiveChartsCore.SkiaSharpView.Maui;
+using SkiaSharp.Views.Maui.Controls.Hosting;
 
 namespace MauiMVVMbtDemo
 {
@@ -11,6 +13,8 @@ namespace MauiMVVMbtDemo
             var builder = MauiApp.CreateBuilder();
             builder
                 .UseMauiApp<App>()
+                .UseSkiaSharp()
+                .UseLiveCharts()
                 // Register custom fonts
                 .ConfigureFonts(fonts =>
                 {

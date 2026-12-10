@@ -10,6 +10,10 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Text;
 using MauiMVVMbtDemo.Model;
+using LiveChartsCore;
+using LiveChartsCore.SkiaSharpView;
+using LiveChartsCore.SkiaSharpView.Painting;
+using SkiaSharp;
 namespace MauiMVVMbtDemo.ViewModel;
 
 // Bluetooth and UI state management with MVVM Toolkit
@@ -79,12 +83,48 @@ public partial class MainViewModel : ObservableObject
     int packetsThisSecond;
     readonly Stopwatch rateTimer = new();
 
+    // ---------- [GRAPHICS] six live lines ----------
+    readonly ObservableCollection<double>[] channelData = new ObservableCollection<double>[6];
+    readonly SKColor[] channelColors =
+    { SKColors.Red, SKColors.Green, SKColors.Blue, SKColors.Orange, SKColors.Gold, SKColors.Purple };
+    [ObservableProperty]
+    int numberOfPoints = 1000; // 100 s of data at 10 points a second
+    public ISeries[] SeriesCollection { get; private set; } = Array.Empty<ISeries>();
+    void SetupGraphView()
+    {
+        var series = new ISeries[6];
+        for (int i = 0; i < 6; i++)
+        {
+            channelData[i] = new ObservableCollection<double>();
+            series[i] = new LineSeries<double>
+            {
+                Name = $"A0{i}",
+                Values = channelData[i],
+                Stroke = new SolidColorPaint(channelColors[i]) { StrokeThickness = 3 },
+                GeometryFill = null, // no dot at each point
+                GeometryStroke = null,
+                Fill = null // no shading under the line
+            };
+        }
+        SeriesCollection = series;
+    }
+    void UpdateGraph()
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            channelData[i].Add(SolarData.analogVoltage[i]);
+            while (channelData[i].Count > NumberOfPoints)
+                channelData[i].RemoveAt(0);
+        }
+    }
+
     public SolarData SolarData { get; } = new();
     public SolarBoard SolarBoard { get; } = new();
 
     // ---------- [CONSTRUCTOR] MainViewModel ----------
     public MainViewModel()
     {
+        SetupGraphView();
         BleStatus = $"Bluetooth: {bluetoothLE.State}";
         bluetoothLE.StateChanged += (s, e) =>
             MainThread.BeginInvokeOnMainThread(() => BleStatus = $"Bluetooth: {e.NewState}");
@@ -407,6 +447,7 @@ public partial class MainViewModel : ObservableObject
             SolarData.ParseSolarData(packet);
             SolarBoard.UpdateCurrent(SolarData.analogVoltage[5], SolarData.BatteryV);
             SolarData.ValidPacket = RawPacket;
+            UpdateGraph();
             GoodPackets++;
             UpdatePacketRate();
         }
