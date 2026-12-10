@@ -47,6 +47,9 @@ public partial class SolarBoard : ObservableObject
         get => $"{sessionMilliAmpHours:+0.0000;-0.0000;0.0000} mAh";
     }
 
+    // Numeric signed net mAh value used by the session graph.
+    public double SessionMilliAmpHours => sessionMilliAmpHours;
+
     // Displays the time elapsed since the SolarBoard session timer started
     public string SessionElapsedDisplay
     {
@@ -112,11 +115,19 @@ public partial class SolarBoard : ObservableObject
 
     // ---------- [PROPERTIES] Battery power ----------
     string powerDisplay = "";
+    double powerMilliWatts;
 
     public string PowerDisplay
     {
         get => powerDisplay;
         private set => SetProperty(ref powerDisplay, value);
+    }
+
+    // Numeric power value in mW used by the power graph.
+    public double PowerMilliWatts
+    {
+        get => powerMilliWatts;
+        private set => SetProperty(ref powerMilliWatts, value);
     }
 
     // ---------- [METHODS] Update readings and battery status ----------
@@ -136,6 +147,7 @@ public partial class SolarBoard : ObservableObject
 
         sessionMilliAmpHours += CurrentMilliAmps * elapsedHours;
         OnPropertyChanged(nameof(SessionChargeDisplay));
+        OnPropertyChanged(nameof(SessionMilliAmpHours));
 
         string candidateBatteryStatus;
 
@@ -192,8 +204,9 @@ public partial class SolarBoard : ObservableObject
         }
 
         //Calculate battery charge/discharge power in watts and update the display string
-        double powerWatts = batteryVoltage * Math.Abs(CurrentMilliAmps);
-        PowerDisplay = powerWatts.ToString("0.0 mW");
+        // Volts multiplied by milliamps gives power in milliwatts.
+        PowerMilliWatts = batteryVoltage * Math.Abs(CurrentMilliAmps);
+        PowerDisplay = PowerMilliWatts.ToString("0.0 mW");
 
         OnPropertyChanged(nameof(SessionElapsedDisplay));
 

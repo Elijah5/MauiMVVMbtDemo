@@ -6,11 +6,21 @@ xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.Maui;assembly=LiveChartsCo
 x:Class="MauiMVVMbtDemo.View.GraphView"
 Title="Solar Graph"
 x:DataType="viewmodels:MainViewModel">
-    <Grid>
-        <!-- EasingFunction null = no animations: smoother at 10 points a second -->
-   <lvc:CartesianChart
-    Series="{Binding SeriesCollection}"
-    EasingFunction="{x:Null}"
-    LegendPosition="Right" />
+    <Grid RowDefinitions="*,*">
+        <!-- Sensor channels: solar, battery, LED sense, and shunt output -->
+        <lvc:CartesianChart
+            Grid.Row="0"
+            Series="{Binding SeriesCollection}"
+            YAxes="{Binding SensorYAxes}"
+            EasingFunction="{x:Null}"
+            LegendPosition="Right" />
+
+        <!-- Session mAh and power mW are plotted below on separate Y-axes -->
+        <lvc:CartesianChart
+            Grid.Row="1"
+            Series="{Binding SessionSeries}"
+            YAxes="{Binding SessionPowerYAxes}"
+            EasingFunction="{x:Null}"
+            LegendPosition="Right" />
     </Grid>
 </ContentPage>

@@ -11,6 +11,7 @@ using System.Diagnostics;
 using System.Text;
 using MauiMVVMbtDemo.Model;
 using LiveChartsCore;
+using LiveChartsCore.Measure;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
 using SkiaSharp;
@@ -83,38 +84,118 @@ public partial class MainViewModel : ObservableObject
     int packetsThisSecond;
     readonly Stopwatch rateTimer = new();
 
-    // ---------- [GRAPHICS] six live lines ----------
-    readonly ObservableCollection<double>[] channelData = new ObservableCollection<double>[6];
+    // ---------- [GRAPHICS] Live sensor lines; A2 is intentionally excluded ----------
+    readonly int[] graphChannels = { 0, 1, 3, 4, 5 };
+    readonly string[] graphNames =
+    {
+        "Solar voltage (A0)",
+        "Battery voltage (A1)",
+        "LED 2 sense (A3)",
+        "LED 1 sense (A4)",
+        "Shunt amplifier output (A5)"
+    };
+    readonly ObservableCollection<double>[] channelData =
+        new ObservableCollection<double>[5];
     readonly SKColor[] channelColors =
-    { SKColors.Red, SKColors.Green, SKColors.Blue, SKColors.Orange, SKColors.Gold, SKColors.Purple };
+    {
+        SKColors.Red,
+        SKColors.Green,
+        SKColors.Orange,
+        SKColors.Gold,
+        SKColors.Purple
+    };
+
+    // Session mAh and power mW use separate Y-axes because they have different units
+    readonly ObservableCollection<double> sessionChargeData = new();
+    readonly ObservableCollection<double> powerData = new();
+
     [ObservableProperty]
-    int numberOfPoints = 1000; // 100 s of data at 10 points a second
+    int numberOfPoints = 1000; // 100 seconds of data at 10 points per second
+
     public ISeries[] SeriesCollection { get; private set; } = Array.Empty<ISeries>();
+    public ISeries[] SessionSeries { get; private set; } = Array.Empty<ISeries>();
+
+    // The upper sensor graph plots the raw analog readings in millivolts
+    public Axis[] SensorYAxes { get; } =
+    {
+        new Axis { Name = "Voltage (mV)" }
+    };
+
+    // The second axis is assigned to power; session charge uses the default left axis
+    public Axis[] SessionPowerYAxes { get; } =
+    {
+        new Axis { Name = "Session charge (mAh)" },
+        new Axis { Name = "Power (mW)", Position = AxisPosition.End }
+    };
+
     void SetupGraphView()
     {
-        var series = new ISeries[6];
-        for (int i = 0; i < 6; i++)
+        var series = new ISeries[graphChannels.Length];
+
+        for (int i = 0; i < graphChannels.Length; i++)
         {
             channelData[i] = new ObservableCollection<double>();
             series[i] = new LineSeries<double>
             {
-                Name = $"A0{i}",
+                Name = graphNames[i],
                 Values = channelData[i],
-                Stroke = new SolidColorPaint(channelColors[i]) { StrokeThickness = 3 },
-                GeometryFill = null, // no dot at each point
+                Stroke = new SolidColorPaint(channelColors[i])
+                {
+                    StrokeThickness = 3
+                },
+                GeometryFill = null,
                 GeometryStroke = null,
-                Fill = null // no shading under the line
+                Fill = null
             };
         }
+
         SeriesCollection = series;
+
+        // Set up the second chart for net session charge and instantaneous power.
+        SessionSeries = new ISeries[]
+        {
+            new LineSeries<double>
+            {
+                Name = "Session charge (mAh)",
+                Values = sessionChargeData,
+                Stroke = new SolidColorPaint(SKColors.Cyan) { StrokeThickness = 3 },
+                GeometryFill = null,
+                GeometryStroke = null,
+                Fill = null
+            },
+            new LineSeries<double>
+            {
+                Name = "Power (mW)",
+                Values = powerData,
+                ScalesYAt = 1,
+                Stroke = new SolidColorPaint(SKColors.Magenta) { StrokeThickness = 3 },
+                GeometryFill = null,
+                GeometryStroke = null,
+                Fill = null
+            }
+        };
     }
+
     void UpdateGraph()
     {
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < graphChannels.Length; i++)
         {
-            channelData[i].Add(SolarData.analogVoltage[i]);
+            channelData[i].Add(SolarData.analogVoltage[graphChannels[i]]);
+
             while (channelData[i].Count > NumberOfPoints)
+            {
                 channelData[i].RemoveAt(0);
+            }
+        }
+
+        // Append one matching session/power sample for each accepted sensor packet.
+        sessionChargeData.Add(SolarBoard.SessionMilliAmpHours);
+        powerData.Add(SolarBoard.PowerMilliWatts);
+
+        while (sessionChargeData.Count > NumberOfPoints)
+        {
+            sessionChargeData.RemoveAt(0);
+            powerData.RemoveAt(0);
         }
     }
 
