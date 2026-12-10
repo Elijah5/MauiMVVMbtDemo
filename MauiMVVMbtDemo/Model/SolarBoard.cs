@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Maui.Graphics;
+using System.Diagnostics;
 
 namespace MauiMVVMbtDemo.Model;
 
@@ -25,12 +26,33 @@ public partial class SolarBoard : ObservableObject
     double currentMilliAmps;
     string currentDisplay = "";
 
+    // ---------- [FIELDS] Session charge tracking ----------
+    readonly Stopwatch sessionTimer = Stopwatch.StartNew();
+    double lastSessionElapsedHours;
+    double sessionMilliAmpHours;
+
     // ---------- [PROPERTIES] Battery status ----------
     // Status text used by the battery indicator on the main page.
     public string BatteryStatus
     {
         get => batteryStatus;
         private set => SetProperty(ref batteryStatus, value);
+    }
+
+    // ---------- [PROPERTIES] Net charge accumulated this app session ----------
+    public string SessionChargeDisplay
+    {
+        get => $"{sessionMilliAmpHours:+0.0000;-0.0000;0.0000} mAh";
+    }
+
+    // Displays the time elapsed since the SolarBoard session timer started
+    public string SessionElapsedDisplay
+    {
+        get
+        {
+            TimeSpan elapsed = sessionTimer.Elapsed;
+            return $"{(int)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}";
+        }
     }
 
     // Text binding for MainPage battery status label (from BatteryStatus)
@@ -71,25 +93,34 @@ public partial class SolarBoard : ObservableObject
         }
     }
 
-    // Brush used for the indicator's glow.
+    // Brush used for the indicator's glow
     public Brush DirectionBrush
     {
         get => new SolidColorBrush(DirectionColor);
     }
 
     // ---------- [PROPERTIES] Battery current ----------
-    // Calculated battery current in milliamps.
+    // Calculated battery current in milliamps
     public double CurrentMilliAmps
     {
         get => currentMilliAmps;
         private set => SetProperty(ref currentMilliAmps, value);
     }
 
-    // Formatted current string for display.
+    // Formatted current string for display
     public string CurrentDisplay
     {
         get => currentDisplay;
         private set => SetProperty(ref currentDisplay, value);
+    }
+
+    // ---------- [PROPERTIES] Battery power ----------
+    string powerDisplay = "";
+
+    public string PowerDisplay
+    {
+        get => powerDisplay;
+        private set => SetProperty(ref powerDisplay, value);
     }
 
     // ---------- [METHODS] Update readings and battery status ----------
@@ -99,7 +130,16 @@ public partial class SolarBoard : ObservableObject
         CurrentMilliAmps = (a5MilliVolts - ZeroA5MilliVolts) / (Gain * 100 * ShuntOhms);
         CurrentDisplay = CurrentMilliAmps.ToString("0.0 mA");
 
+        //Calculate if the current is close to zero, so that noise doesnt make the UI elements jitter
         bool currentIsNearZero = Math.Abs(CurrentMilliAmps) <= CurrentDeadzoneMilliAmps;
+
+        //Get every current reading over the time since the last update
+        double currentElapsedHours = sessionTimer.Elapsed.TotalHours;
+        double elapsedHours = currentElapsedHours - lastSessionElapsedHours;
+        lastSessionElapsedHours = currentElapsedHours;
+
+        sessionMilliAmpHours += CurrentMilliAmps * elapsedHours;
+        OnPropertyChanged(nameof(SessionChargeDisplay));
 
         //If the current is below the negative threshold, indicate discharging
         if (CurrentMilliAmps < -CurrentDeadzoneMilliAmps)
@@ -131,9 +171,14 @@ public partial class SolarBoard : ObservableObject
             BatteryStatus = "IDLE";
         }
 
+        //Calculate battery charge/discharge power in watts and update the display string
+        double powerWatts = batteryVoltage * Math.Abs(CurrentMilliAmps);
+        PowerDisplay = powerWatts.ToString("0.0 mW");
+
+        OnPropertyChanged(nameof(SessionElapsedDisplay));
+
         OnPropertyChanged(nameof(DirectionText));
         OnPropertyChanged(nameof(DirectionColor));
         OnPropertyChanged(nameof(DirectionBrush));
     }
 }
-

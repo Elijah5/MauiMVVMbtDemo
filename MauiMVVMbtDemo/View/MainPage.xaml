@@ -8,63 +8,115 @@
     Title="Solar Data"
     x:DataType="viewmodels:MainViewModel">
 
-    <VerticalStackLayout Padding="20" Spacing="10">
-        <!-- Page title -->
-        <Label Text="Solar Data" FontSize="24" />
+    <HorizontalStackLayout Padding="20"
+                           Spacing="36"
+                           HorizontalOptions="Start"
+                           VerticalOptions="Start">
 
-        <!-- Valid packet indicator -->
-        <Label Text="{Binding SolarData.ValidPacket}" FontFamily="Consolas" />
+        <!-- Main readings -->
+        <VerticalStackLayout Padding="10"
+                             Spacing="10">
 
-        <!-- Battery charging/discharging indicator -->
-        <VerticalStackLayout Spacing="6"
-                     HorizontalOptions="Start">
-            <Label Text="Battery status:"
-           FontSize="14" />
-        <Border WidthRequest="150"
-            HeightRequest="48"
-            Padding="8,4"
-            HorizontalOptions="Start"
-            Stroke="{Binding SolarBoard.DirectionColor}"
-            StrokeThickness="2"
-            BackgroundColor="{Binding SolarBoard.DirectionColor}">
-        <Label Text="{Binding SolarBoard.DirectionText}"
-           TextColor="WhiteSmoke"
-           FontAttributes="Bold"
-           HorizontalTextAlignment="Center"
-           VerticalTextAlignment="Center" />
-            </Border>
+            <Label Text="Solar Data"
+                   FontSize="24" />
+
+            <Label Text="{Binding SolarData.ValidPacket}"
+                   FontFamily="Consolas" />
+
+            <!-- Solar voltage -->
+            <HorizontalStackLayout Margin="0,20,0,0"
+                                   Spacing="10">
+                <Label Text="Solar voltage"
+                       FontSize="20"
+                       VerticalOptions="Center" />
+                <Label Text="{Binding SolarData.SolarVoltage}"
+                       FontSize="32"
+                       FontAttributes="Bold" />
+            </HorizontalStackLayout>
+
+            <!-- Battery voltage -->
+            <HorizontalStackLayout Spacing="10">
+                <Label Text="Battery voltage"
+                       FontSize="20"
+                       VerticalOptions="Center" />
+                <Label Text="{Binding SolarData.BatteryVoltage}"
+                       FontSize="32"
+                       FontAttributes="Bold" />
+            </HorizontalStackLayout>
+
+            <!-- Battery current -->
+            <HorizontalStackLayout Spacing="10">
+                <Label Text="Battery current"
+                       FontSize="20"
+                       VerticalOptions="Center" />
+                <Label Text="{Binding SolarBoard.CurrentDisplay}"
+                       FontSize="32"
+                       FontAttributes="Bold" />
+            </HorizontalStackLayout>
+
+            <!-- Load current -->
+            <HorizontalStackLayout Spacing="10">
+                <Label Text="Load current"
+                       FontSize="20"
+                       VerticalOptions="Center" />
+                <Label Text="{Binding SolarData.LoadCurrent}"
+                       FontSize="32"
+                       FontAttributes="Bold" />
+            </HorizontalStackLayout>
         </VerticalStackLayout>
 
-        <!-- Solar voltage display -->
-        <HorizontalStackLayout Spacing="10" Margin="0,20,0,0">
-            <Label Text="Solar voltage" FontSize="20" VerticalOptions="Center" />
-            <Label Text="{Binding SolarData.SolarVoltage}"
-                   FontSize="32"
-                   FontAttributes="Bold" />
-        </HorizontalStackLayout>
+        <!-- Status and session information -->
+        <VerticalStackLayout HorizontalOptions="Start"
+                             Spacing="10">
 
-        <!-- Battery voltage display -->
-        <HorizontalStackLayout Spacing="10">
-            <Label Text="Battery voltage" FontSize="20" VerticalOptions="Center" />
-            <Label Text="{Binding SolarData.BatteryVoltage}"
-                   FontSize="32"
-                   FontAttributes="Bold" />
-        </HorizontalStackLayout>
+            <!-- Battery status indicator -->
+            <VerticalStackLayout HorizontalOptions="Start"
+                                 Spacing="6">
+                <Label Text="Battery status:"
+                       FontSize="18" />
 
-        <!-- Battery current display -->
-        <HorizontalStackLayout Spacing="10">
-            <Label Text="Battery current" FontSize="20" VerticalOptions="Center" />
-            <Label Text="{Binding SolarBoard.CurrentDisplay}"
-                   FontSize="32"
-                   FontAttributes="Bold" />
-        </HorizontalStackLayout>
+                <Border WidthRequest="140"
+                        HeightRequest="44"
+                        HorizontalOptions="Start"
+                        Padding="0,4"
+                        Stroke="{Binding SolarBoard.DirectionColor}"
+                        StrokeThickness="2"
+                        BackgroundColor="{Binding SolarBoard.DirectionColor}">
+                    <Label Text="{Binding SolarBoard.DirectionText}"
+                           TextColor="WhiteSmoke"
+                           FontSize="18"
+                           FontAttributes="Bold"
+                           HorizontalTextAlignment="Center"
+                           VerticalTextAlignment="Center" />
+                </Border>
+            </VerticalStackLayout>
 
-        <!-- Load current display -->
-        <HorizontalStackLayout Spacing="10">
-            <Label Text="Load current" FontSize="20" VerticalOptions="Center" />
-            <Label Text="{Binding SolarData.LoadCurrent}"
-                   FontSize="32"
-                   FontAttributes="Bold" />
-        </HorizontalStackLayout>
-    </VerticalStackLayout>
+            <!-- Power -->
+            <VerticalStackLayout Spacing="2">
+                <Label Text="Power"
+                       FontSize="18" />
+                <Label Text="{Binding SolarBoard.PowerDisplay}"
+                       FontSize="30"
+                       FontAttributes="Bold" />
+            </VerticalStackLayout>
+
+            <!-- Session charge -->
+            <VerticalStackLayout Spacing="2">
+                <Label Text="Session charge"
+                       FontSize="18" />
+                <Label Text="{Binding SolarBoard.SessionChargeDisplay}"
+                       FontSize="30"
+                       FontAttributes="Bold" />
+            </VerticalStackLayout>
+
+            <!-- Elapsed session time -->
+            <VerticalStackLayout Spacing="2">
+                <Label Text="Elapsed time"
+                       FontSize="18" />
+                <Label Text="{Binding SolarBoard.SessionElapsedDisplay}"
+                       FontSize="30"
+                       FontAttributes="Bold" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </HorizontalStackLayout>
 </ContentPage>
