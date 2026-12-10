@@ -202,10 +202,17 @@ public partial class MainViewModel : ObservableObject
     public SolarData SolarData { get; } = new();
     public SolarBoard SolarBoard { get; } = new();
 
+    public bool CanControlSolarLeds => IsConnected && SolarBoard.BatteryStatus != "DEPLETED";
+
     // ---------- [CONSTRUCTOR] MainViewModel ----------
     public MainViewModel()
     {
         SetupGraphView();
+        SolarBoard.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SolarBoard.BatteryStatus))
+                OnPropertyChanged(nameof(CanControlSolarLeds));
+        };
         BleStatus = $"Bluetooth: {bluetoothLE.State}";
         bluetoothLE.StateChanged += (s, e) =>
             MainThread.BeginInvokeOnMainThread(() => BleStatus = $"Bluetooth: {e.NewState}");
@@ -216,6 +223,11 @@ public partial class MainViewModel : ObservableObject
         adapter.DeviceDisconnected += Adapter_DeviceDisconnected;
         adapter.DeviceConnectionLost += Adapter_DeviceConnectionLost;
         InitMqtt(); //Initialize MQTT client and event handlers
+    }
+
+    partial void OnIsConnectedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanControlSolarLeds));
     }
 
     // ---------- [COMMAND] Bluetooth Scan ----------
@@ -484,10 +496,14 @@ public partial class MainViewModel : ObservableObject
 
     // [RelayCommand] makes ToggleLed1Command and ToggleLed2Command (it drops "Async")
     [RelayCommand]
-    Task ToggleLed1Async() => SetLedsAsync(!led1IsOn, led2IsOn);
+    Task ToggleLed1Async() => CanControlSolarLeds
+        ? SetLedsAsync(!led1IsOn, led2IsOn)
+        : Task.CompletedTask;
 
     [RelayCommand]
-    Task ToggleLed2Async() => SetLedsAsync(led1IsOn, !led2IsOn);
+    Task ToggleLed2Async() => CanControlSolarLeds
+        ? SetLedsAsync(led1IsOn, !led2IsOn)
+        : Task.CompletedTask;
 
     // Keep argument order aligned with ControlPacket: LED 1 first, then LED 2.
     // Send the packet for both LEDs; change the state and pictures only if it was sent

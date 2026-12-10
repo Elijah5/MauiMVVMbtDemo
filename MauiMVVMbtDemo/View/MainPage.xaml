@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:viewmodels="clr-namespace:MauiMVVMbtDemo.ViewModel"
     x:Class="MauiMVVMbtDemo.View.MainPage"
-    Title="Solar Data"
+    Title="Solar + MQTT Data"
     x:DataType="viewmodels:MainViewModel">
 
     <!-- scrolls instead of overlapping when the window is small -->
@@ -140,10 +140,20 @@
                                HorizontalOptions="Center" />
                         <ImageButton Source="{Binding Led1Image}"
                                      Command="{Binding ToggleLed1Command}"
+                                     IsEnabled="{Binding CanControlSolarLeds}"
                                      HeightRequest="120"
                                      WidthRequest="120"
                                      Aspect="AspectFit"
-                                     BackgroundColor="Transparent" />
+                                     BackgroundColor="Transparent">
+                            <ImageButton.Triggers>
+                                <DataTrigger TargetType="ImageButton"
+                                             x:DataType="viewmodels:MainViewModel"
+                                             Binding="{Binding CanControlSolarLeds}"
+                                             Value="False">
+                                    <Setter Property="Opacity" Value="0.35" />
+                                </DataTrigger>
+                            </ImageButton.Triggers>
+                        </ImageButton>
                     </VerticalStackLayout>
 
                     <VerticalStackLayout Spacing="6">
@@ -152,10 +162,20 @@
                                HorizontalOptions="Center" />
                         <ImageButton Source="{Binding Led2Image}"
                                      Command="{Binding ToggleLed2Command}"
+                                     IsEnabled="{Binding CanControlSolarLeds}"
                                      HeightRequest="120"
                                      WidthRequest="120"
                                      Aspect="AspectFit"
-                                     BackgroundColor="Transparent" />
+                                     BackgroundColor="Transparent">
+                            <ImageButton.Triggers>
+                                <DataTrigger TargetType="ImageButton"
+                                             x:DataType="viewmodels:MainViewModel"
+                                             Binding="{Binding CanControlSolarLeds}"
+                                             Value="False">
+                                    <Setter Property="Opacity" Value="0.35" />
+                                </DataTrigger>
+                            </ImageButton.Triggers>
+                        </ImageButton>
                     </VerticalStackLayout>
 
                     <Label Text="{Binding SendStatus}"
@@ -164,88 +184,91 @@
             </HorizontalStackLayout>
 
             <!-- MQTT section (bottom of the page) -->
-            <VerticalStackLayout Padding="30,10,20,30"
-                                 Spacing="20"
-                                 HorizontalOptions="Start">
+            <HorizontalStackLayout Padding="30,10,20,30"
+                                   Spacing="20"
+                                   HorizontalOptions="Start">
 
-                <!-- MQTT section title -->
-                <Label Text="MQTT Data"
-                       FontSize="24" />
+                    <VerticalStackLayout WidthRequest="765"
+                     Spacing="20">
+                    <!-- MQTT section title -->
+                    <Label Text="MQTT Data"
+                           FontSize="24" />
 
-                <!-- MQTT status pill: red + OFFLINE by default, green + ONLINE when connected -->
-                <Border HorizontalOptions="Start"
-                        Padding="12,5"
-                        StrokeThickness="1.5"
-                        Stroke="#C0392B">
-                    <Border.StrokeShape>
-                        <RoundRectangle CornerRadius="14" />
-                    </Border.StrokeShape>
-                    <!-- pill outline turns green when connected -->
-                    <Border.Triggers>
-                        <DataTrigger TargetType="Border"
-                                     x:DataType="viewmodels:MainViewModel"
-                                     Binding="{Binding IsMqttConnected}"
-                                     Value="True">
-                            <Setter Property="Stroke" Value="#2E9E5B" />
-                        </DataTrigger>
-                    </Border.Triggers>
+                    <!-- MQTT status pill: red + OFFLINE by default, green + ONLINE when connected -->
+                    <Border HorizontalOptions="Start"
+                            Padding="12,5"
+                            StrokeThickness="1.5"
+                            Stroke="#C0392B">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="14" />
+                        </Border.StrokeShape>
+                        <!-- pill outline turns green when connected -->
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border"
+                                         x:DataType="viewmodels:MainViewModel"
+                                         Binding="{Binding IsMqttConnected}"
+                                         Value="True">
+                                <Setter Property="Stroke" Value="#2E9E5B" />
+                            </DataTrigger>
+                        </Border.Triggers>
 
-                    <HorizontalStackLayout Spacing="8">
-                        <!-- status text -->
-                        <Label Text="MQTT: OFFLINE"
-                               FontSize="13"
-                               FontAttributes="Bold"
-                               TextColor="WhiteSmoke"
-                               VerticalOptions="Center">
-                            <Label.Triggers>
-                                <DataTrigger TargetType="Label"
-                                             x:DataType="viewmodels:MainViewModel"
-                                             Binding="{Binding IsMqttConnected}"
-                                             Value="True">
-                                    <Setter Property="Text" Value="MQTT: ONLINE" />
-                                </DataTrigger>
-                            </Label.Triggers>
-                        </Label>
+                        <HorizontalStackLayout Spacing="8">
+                            <!-- status text -->
+                            <Label Text="MQTT: OFFLINE"
+                                   FontSize="13"
+                                   FontAttributes="Bold"
+                                   TextColor="WhiteSmoke"
+                                   VerticalOptions="Center">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label"
+                                                 x:DataType="viewmodels:MainViewModel"
+                                                 Binding="{Binding IsMqttConnected}"
+                                                 Value="True">
+                                        <Setter Property="Text" Value="MQTT: ONLINE" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
 
-                        <!-- status dot -->
-                        <Ellipse WidthRequest="10"
-                                 HeightRequest="10"
-                                 Fill="#C0392B"
-                                 VerticalOptions="Center">
-                            <Ellipse.Triggers>
-                                <DataTrigger TargetType="Ellipse"
-                                             x:DataType="viewmodels:MainViewModel"
-                                             Binding="{Binding IsMqttConnected}"
-                                             Value="True">
-                                    <Setter Property="Fill" Value="#2E9E5B" />
-                                </DataTrigger>
-                            </Ellipse.Triggers>
-                        </Ellipse>
+                            <!-- status dot -->
+                            <Ellipse WidthRequest="10"
+                                     HeightRequest="10"
+                                     Fill="#C0392B"
+                                     VerticalOptions="Center">
+                                <Ellipse.Triggers>
+                                    <DataTrigger TargetType="Ellipse"
+                                                 x:DataType="viewmodels:MainViewModel"
+                                                 Binding="{Binding IsMqttConnected}"
+                                                 Value="True">
+                                        <Setter Property="Fill" Value="#2E9E5B" />
+                                    </DataTrigger>
+                                </Ellipse.Triggers>
+                            </Ellipse>
+                        </HorizontalStackLayout>
+                    </Border>
+
+                    <!-- Temperature / humidity (placeholders until data arrives) -->
+                    <HorizontalStackLayout Spacing="60">
+                        <!-- Temperature -->
+                        <HorizontalStackLayout Spacing="10">
+                            <Label Text="Temp:"
+                                   FontSize="20"
+                                   VerticalOptions="Center" />
+                            <Label Text="{Binding MqttTemperature}"
+                                   FontSize="32"
+                                   FontAttributes="Bold" />
+                        </HorizontalStackLayout>
+
+                        <!-- Humidity -->
+                        <HorizontalStackLayout Spacing="10">
+                            <Label Text="Humid:"
+                                   FontSize="20"
+                                   VerticalOptions="Center" />
+                            <Label Text="{Binding MqttHumidity}"
+                                   FontSize="32"
+                                   FontAttributes="Bold" />
+                        </HorizontalStackLayout>
                     </HorizontalStackLayout>
-                </Border>
-
-                <!-- Temperature / humidity (placeholders until data arrives) -->
-                <HorizontalStackLayout Spacing="60">
-                    <!-- Temperature -->
-                    <HorizontalStackLayout Spacing="10">
-                        <Label Text="Temp:"
-                               FontSize="20"
-                               VerticalOptions="Center" />
-                        <Label Text="{Binding MqttTemperature}"
-                               FontSize="32"
-                               FontAttributes="Bold" />
-                    </HorizontalStackLayout>
-
-                    <!-- Humidity -->
-                    <HorizontalStackLayout Spacing="10">
-                        <Label Text="Humid:"
-                               FontSize="20"
-                               VerticalOptions="Center" />
-                        <Label Text="{Binding MqttHumidity}"
-                               FontSize="32"
-                               FontAttributes="Bold" />
-                    </HorizontalStackLayout>
-                </HorizontalStackLayout>
+                </VerticalStackLayout>
 
                 <!-- MQTT LED: image shows the current state, tap it to publish the opposite -->
                 <VerticalStackLayout Spacing="6"
@@ -264,7 +287,7 @@
                                  Aspect="AspectFit"
                                  BackgroundColor="Transparent" />
                 </VerticalStackLayout>
-            </VerticalStackLayout>
+            </HorizontalStackLayout>
 
         </VerticalStackLayout>
     </ScrollView>
