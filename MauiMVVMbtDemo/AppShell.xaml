@@ -35,11 +35,22 @@
             Route="RawDataView" />
     </FlyoutItem>
 
-    <!-- Bluetooth controls in flyout footer -->
+    <!-- MQTT + Bluetooth controls in flyout footer (MQTT on top) -->
     <Shell.FlyoutFooter>
         <VerticalStackLayout Padding="10" Spacing="6">
+
+            <!-- [MQTT] section header -->
+            <Label Text="MQTT" FontAttributes="Bold"/>
+            <!-- connect / disconnect button -->
+            <Button Text="{Binding MqttConnectText}"
+                    Command="{Binding MqttConnectDisconnectCommand}"
+                    HorizontalOptions="Start"/>
+            <!-- MQTT status display (errors show here) -->
+            <Label Text="{Binding MqttStatus}"
+                   LineBreakMode="WordWrap"/>
+
             <!-- Bluetooth section header -->
-            <Label Text="Bluetooth" FontAttributes="Bold"/>
+            <Label Text="Bluetooth" FontAttributes="Bold" Margin="0,14,0,0"/>
             <!-- Scan and Connect buttons with activity indicator -->
             <HorizontalStackLayout Spacing="6">
                 <Button Text="Scan" Command="{Binding ScanCommand}"/>
@@ -48,10 +59,11 @@
             </HorizontalStackLayout>
             <!-- Device selection picker -->
             <Picker Title="Pick a device"
-                ItemsSource="{Binding DeviceNames}"
-                SelectedIndex="{Binding SelectedDeviceIndex}"/>
+                    ItemsSource="{Binding DeviceNames}"
+                    SelectedIndex="{Binding SelectedDeviceIndex}"/>
             <!-- Bluetooth status display -->
             <Label Text="{Binding BleStatus}"/>
+            <!-- Graph data points menu display (in flyout footer) -->
             <HorizontalStackLayout>
                 <Entry Text="{Binding NumberOfPoints}" Keyboard="Numeric" WidthRequest="80"/>
                 <Label Text=" points on the graph" VerticalOptions="Center"/>

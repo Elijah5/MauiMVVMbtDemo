@@ -8,153 +8,264 @@
     Title="Solar Data"
     x:DataType="viewmodels:MainViewModel">
 
-    <HorizontalStackLayout Padding="20"
-                           Spacing="18"
-                           HorizontalOptions="Start"
-                           VerticalOptions="Start">
+    <!-- scrolls instead of overlapping when the window is small -->
+    <ScrollView Orientation="Both">
+        <VerticalStackLayout>
 
-        <!-- Main readings -->
-        <VerticalStackLayout WidthRequest="500"
-                             Padding="10"
-                             Spacing="10">
+            <!-- Solar page: readings, session info, LED controls -->
+            <HorizontalStackLayout Padding="20"
+                                   Spacing="18"
+                                   HorizontalOptions="Start"
+                                   VerticalOptions="Start">
 
-            <Label Text="Solar Data"
-                   FontSize="24" />
+                <!-- Main readings -->
+                <VerticalStackLayout WidthRequest="500"
+                                     Padding="10"
+                                     Spacing="10">
 
-            <Label Text="{Binding SolarData.ValidPacket}"
-                   FontFamily="Consolas" />
+                    <Label Text="Solar Data"
+                           FontSize="24" />
 
-            <!-- Solar voltage -->
-            <HorizontalStackLayout Margin="0,20,0,0"
-                                   Spacing="10">
-                <Label Text="Solar voltage"
-                       FontSize="20"
-                       VerticalOptions="Center" />
-                <Label Text="{Binding SolarData.SolarVoltage}"
-                       FontSize="32"
-                       FontAttributes="Bold" />
+                    <Label Text="{Binding SolarData.ValidPacket}"
+                           FontFamily="Consolas" />
+
+                    <!-- Solar voltage -->
+                    <HorizontalStackLayout Margin="0,20,0,0"
+                                           Spacing="10">
+                        <Label Text="Solar voltage"
+                               FontSize="20"
+                               VerticalOptions="Center" />
+                        <Label Text="{Binding SolarData.SolarVoltage}"
+                               FontSize="32"
+                               FontAttributes="Bold" />
+                    </HorizontalStackLayout>
+
+                    <!-- Battery voltage -->
+                    <HorizontalStackLayout Spacing="10">
+                        <Label Text="Battery voltage"
+                               FontSize="20"
+                               VerticalOptions="Center" />
+                        <Label Text="{Binding SolarData.BatteryVoltage}"
+                               FontSize="32"
+                               FontAttributes="Bold" />
+                    </HorizontalStackLayout>
+
+                    <!-- Battery current -->
+                    <HorizontalStackLayout Spacing="10">
+                        <Label Text="Battery current"
+                               FontSize="20"
+                               VerticalOptions="Center" />
+                        <Label Text="{Binding SolarBoard.CurrentDisplay}"
+                               FontSize="32"
+                               FontAttributes="Bold" />
+                    </HorizontalStackLayout>
+
+                    <!-- Load current -->
+                    <HorizontalStackLayout Spacing="10">
+                        <Label Text="Load current"
+                               FontSize="20"
+                               VerticalOptions="Center" />
+                        <Label Text="{Binding SolarData.LoadCurrent}"
+                               FontSize="32"
+                               FontAttributes="Bold" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+
+                <!-- Session info -->
+                <VerticalStackLayout WidthRequest="220"
+                                     HorizontalOptions="Start"
+                                     Spacing="10">
+
+                    <!-- Battery status indicator -->
+                    <VerticalStackLayout HorizontalOptions="Start"
+                                         Spacing="6">
+                        <Label Text="Battery status:"
+                               FontSize="18" />
+
+                        <Border WidthRequest="140"
+                                HeightRequest="44"
+                                HorizontalOptions="Start"
+                                Padding="0,4"
+                                Stroke="{Binding SolarBoard.DirectionColor}"
+                                StrokeThickness="2"
+                                BackgroundColor="{Binding SolarBoard.DirectionColor}">
+                            <Label Text="{Binding SolarBoard.DirectionText}"
+                                   TextColor="WhiteSmoke"
+                                   FontSize="18"
+                                   FontAttributes="Bold"
+                                   HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <!-- Power -->
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Power"
+                               FontSize="18" />
+                        <Label Text="{Binding SolarBoard.PowerDisplay}"
+                               FontSize="30"
+                               FontAttributes="Bold" />
+                    </VerticalStackLayout>
+
+                    <!-- Session charge -->
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Session charge"
+                               FontSize="18" />
+                        <Label Text="{Binding SolarBoard.SessionChargeDisplay}"
+                               FontSize="30"
+                               FontAttributes="Bold" />
+                    </VerticalStackLayout>
+
+                    <!-- Elapsed session time -->
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Elapsed time"
+                               FontSize="18" />
+                        <Label Text="{Binding SolarBoard.SessionElapsedDisplay}"
+                               FontSize="30"
+                               FontAttributes="Bold" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
+                <!-- LED controls (Bluetooth) -->
+                <VerticalStackLayout WidthRequest="160"
+                                     Margin="15,0,0,0"
+                                     Padding="12"
+                                     Spacing="16"
+                                     HorizontalOptions="Start"
+                                     VerticalOptions="Start">
+
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="LED 1"
+                               FontAttributes="Bold"
+                               HorizontalOptions="Center" />
+                        <ImageButton Source="{Binding Led1Image}"
+                                     Command="{Binding ToggleLed1Command}"
+                                     HeightRequest="120"
+                                     WidthRequest="120"
+                                     Aspect="AspectFit"
+                                     BackgroundColor="Transparent" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="LED 2"
+                               FontAttributes="Bold"
+                               HorizontalOptions="Center" />
+                        <ImageButton Source="{Binding Led2Image}"
+                                     Command="{Binding ToggleLed2Command}"
+                                     HeightRequest="120"
+                                     WidthRequest="120"
+                                     Aspect="AspectFit"
+                                     BackgroundColor="Transparent" />
+                    </VerticalStackLayout>
+
+                    <Label Text="{Binding SendStatus}"
+                           HorizontalOptions="Center" />
+                </VerticalStackLayout>
             </HorizontalStackLayout>
 
-            <!-- Battery voltage -->
-            <HorizontalStackLayout Spacing="10">
-                <Label Text="Battery voltage"
-                       FontSize="20"
-                       VerticalOptions="Center" />
-                <Label Text="{Binding SolarData.BatteryVoltage}"
-                       FontSize="32"
-                       FontAttributes="Bold" />
-            </HorizontalStackLayout>
+            <!-- MQTT section (bottom of the page) -->
+            <VerticalStackLayout Padding="30,10,20,30"
+                                 Spacing="20"
+                                 HorizontalOptions="Start">
 
-            <!-- Battery current -->
-            <HorizontalStackLayout Spacing="10">
-                <Label Text="Battery current"
-                       FontSize="20"
-                       VerticalOptions="Center" />
-                <Label Text="{Binding SolarBoard.CurrentDisplay}"
-                       FontSize="32"
-                       FontAttributes="Bold" />
-            </HorizontalStackLayout>
+                <!-- MQTT section title -->
+                <Label Text="MQTT Data"
+                       FontSize="24" />
 
-            <!-- Load current -->
-            <HorizontalStackLayout Spacing="10">
-                <Label Text="Load current"
-                       FontSize="20"
-                       VerticalOptions="Center" />
-                <Label Text="{Binding SolarData.LoadCurrent}"
-                       FontSize="32"
-                       FontAttributes="Bold" />
-            </HorizontalStackLayout>
-        </VerticalStackLayout>
+                <!-- MQTT status pill: red + OFFLINE by default, green + ONLINE when connected -->
+                <Border HorizontalOptions="Start"
+                        Padding="12,5"
+                        StrokeThickness="1.5"
+                        Stroke="#C0392B">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="14" />
+                    </Border.StrokeShape>
+                    <!-- pill outline turns green when connected -->
+                    <Border.Triggers>
+                        <DataTrigger TargetType="Border"
+                                     x:DataType="viewmodels:MainViewModel"
+                                     Binding="{Binding IsMqttConnected}"
+                                     Value="True">
+                            <Setter Property="Stroke" Value="#2E9E5B" />
+                        </DataTrigger>
+                    </Border.Triggers>
 
-        <!-- Session info -->
-        <VerticalStackLayout WidthRequest="220"
-                             HorizontalOptions="Start"
-                             Spacing="10">
+                    <HorizontalStackLayout Spacing="8">
+                        <!-- status text -->
+                        <Label Text="MQTT: OFFLINE"
+                               FontSize="13"
+                               FontAttributes="Bold"
+                               TextColor="WhiteSmoke"
+                               VerticalOptions="Center">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label"
+                                             x:DataType="viewmodels:MainViewModel"
+                                             Binding="{Binding IsMqttConnected}"
+                                             Value="True">
+                                    <Setter Property="Text" Value="MQTT: ONLINE" />
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
 
-            <!-- Battery status indicator -->
-            <VerticalStackLayout HorizontalOptions="Start"
-                                 Spacing="6">
-                <Label Text="Battery status:"
-                       FontSize="18" />
-
-                <Border WidthRequest="140"
-                        HeightRequest="44"
-                        HorizontalOptions="Start"
-                        Padding="0,4"
-                        Stroke="{Binding SolarBoard.DirectionColor}"
-                        StrokeThickness="2"
-                        BackgroundColor="{Binding SolarBoard.DirectionColor}">
-                    <Label Text="{Binding SolarBoard.DirectionText}"
-                           TextColor="WhiteSmoke"
-                           FontSize="18"
-                           FontAttributes="Bold"
-                           HorizontalTextAlignment="Center"
-                           VerticalTextAlignment="Center" />
+                        <!-- status dot -->
+                        <Ellipse WidthRequest="10"
+                                 HeightRequest="10"
+                                 Fill="#C0392B"
+                                 VerticalOptions="Center">
+                            <Ellipse.Triggers>
+                                <DataTrigger TargetType="Ellipse"
+                                             x:DataType="viewmodels:MainViewModel"
+                                             Binding="{Binding IsMqttConnected}"
+                                             Value="True">
+                                    <Setter Property="Fill" Value="#2E9E5B" />
+                                </DataTrigger>
+                            </Ellipse.Triggers>
+                        </Ellipse>
+                    </HorizontalStackLayout>
                 </Border>
+
+                <!-- Temperature / humidity (placeholders until data arrives) -->
+                <HorizontalStackLayout Spacing="60">
+                    <!-- Temperature -->
+                    <HorizontalStackLayout Spacing="10">
+                        <Label Text="Temp:"
+                               FontSize="20"
+                               VerticalOptions="Center" />
+                        <Label Text="{Binding MqttTemperature}"
+                               FontSize="32"
+                               FontAttributes="Bold" />
+                    </HorizontalStackLayout>
+
+                    <!-- Humidity -->
+                    <HorizontalStackLayout Spacing="10">
+                        <Label Text="Humid:"
+                               FontSize="20"
+                               VerticalOptions="Center" />
+                        <Label Text="{Binding MqttHumidity}"
+                               FontSize="32"
+                               FontAttributes="Bold" />
+                    </HorizontalStackLayout>
+                </HorizontalStackLayout>
+
+                <!-- MQTT LED: image shows the current state, tap it to publish the opposite -->
+                <VerticalStackLayout Spacing="6"
+                                     HorizontalOptions="Start">
+                    <!-- LED label -->
+                    <Label Text="MQTT LED"
+                           FontAttributes="Bold"
+                           HorizontalOptions="Center" />
+
+                    <!-- LED image button: disabled until MQTT is connected -->
+                    <ImageButton Source="{Binding MqttLedImage}"
+                                 Command="{Binding ToggleMqttLedCommand}"
+                                 IsEnabled="{Binding IsMqttConnected}"
+                                 HeightRequest="120"
+                                 WidthRequest="120"
+                                 Aspect="AspectFit"
+                                 BackgroundColor="Transparent" />
+                </VerticalStackLayout>
             </VerticalStackLayout>
 
-            <!-- Power -->
-            <VerticalStackLayout Spacing="2">
-                <Label Text="Power"
-                       FontSize="18" />
-                <Label Text="{Binding SolarBoard.PowerDisplay}"
-                       FontSize="30"
-                       FontAttributes="Bold" />
-            </VerticalStackLayout>
-
-            <!-- Session charge -->
-            <VerticalStackLayout Spacing="2">
-                <Label Text="Session charge"
-                       FontSize="18" />
-                <Label Text="{Binding SolarBoard.SessionChargeDisplay}"
-                       FontSize="30"
-                       FontAttributes="Bold" />
-            </VerticalStackLayout>
-
-            <!-- Elapsed session time -->
-            <VerticalStackLayout Spacing="2">
-                <Label Text="Elapsed time"
-                       FontSize="18" />
-                <Label Text="{Binding SolarBoard.SessionElapsedDisplay}"
-                       FontSize="30"
-                       FontAttributes="Bold" />
-            </VerticalStackLayout>
         </VerticalStackLayout>
-
-        <!-- LED controls -->
-        <VerticalStackLayout WidthRequest="160"
-                             Margin="15,0,0,0"
-                             Padding="12"
-                             Spacing="16"
-                             HorizontalOptions="Start"
-                             VerticalOptions="Start">
-
-            <VerticalStackLayout Spacing="6">
-                <Label Text="LED 1"
-                       FontAttributes="Bold"
-                       HorizontalOptions="Center" />
-                <ImageButton Source="{Binding Led1Image}"
-                             Command="{Binding ToggleLed1Command}"
-                             HeightRequest="120"
-                             WidthRequest="120"
-                             Aspect="AspectFit"
-                             BackgroundColor="Transparent" />
-            </VerticalStackLayout>
-
-            <VerticalStackLayout Spacing="6">
-                <Label Text="LED 2"
-                       FontAttributes="Bold"
-                       HorizontalOptions="Center" />
-                <ImageButton Source="{Binding Led2Image}"
-                             Command="{Binding ToggleLed2Command}"
-                             HeightRequest="120"
-                             WidthRequest="120"
-                             Aspect="AspectFit"
-                             BackgroundColor="Transparent" />
-            </VerticalStackLayout>
-
-            <Label Text="{Binding SendStatus}"
-                   HorizontalOptions="Center" />
-        </VerticalStackLayout>
-    </HorizontalStackLayout>
+    </ScrollView>
 </ContentPage>

@@ -215,6 +215,7 @@ public partial class MainViewModel : ObservableObject
         adapter.DeviceDiscovered += Adapter_DeviceDiscovered;
         adapter.DeviceDisconnected += Adapter_DeviceDisconnected;
         adapter.DeviceConnectionLost += Adapter_DeviceConnectionLost;
+        InitMqtt(); //Initialize MQTT client and event handlers
     }
 
     // ---------- [COMMAND] Bluetooth Scan ----------
