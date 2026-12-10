@@ -118,7 +118,7 @@ public partial class SolarBoard : ObservableObject
         private set => SetProperty(ref powerDisplay, value);
     }
 
-    // ---------- [METHODS] Update readings and battery status ----------
+    // ---------- [METHODS] Update readings and battery status ---------
     // Converts the A5 reading to current, then determines the battery status.
     public void UpdateCurrent(double a5MilliVolts, double batteryVoltage)
     {
