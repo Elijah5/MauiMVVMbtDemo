@@ -35,7 +35,7 @@ public partial class SolarData : ObservableObject
     // ---------- [CALIBRATION] Hardware-Specific Configuration ----------
     // Edit these values to match your circuit schematic
 
-    // Analog channel assignments (0-5 = A00-A05)
+    // PCB channel map: A0 solar voltage, A1 battery voltage, A3/A4 LED sense, A5 shunt current.
     const int CH_SOLAR_V = 0;
     const int CH_BATT_V = 1;
     const int CH_LED1_SENSE = 4;

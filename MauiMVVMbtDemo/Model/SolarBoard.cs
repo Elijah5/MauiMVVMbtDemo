@@ -23,8 +23,10 @@ public partial class SolarBoard : ObservableObject
 
     // ---------- [FIELDS] Backing fields for observable properties ----------
     string batteryStatus = "IDLE";
+    string pendingBatteryStatus = "";
     double currentMilliAmps;
     string currentDisplay = "";
+    readonly Stopwatch pendingStatusTimer = new();
 
     // ---------- [FIELDS] Session charge tracking ----------
     readonly Stopwatch sessionTimer = Stopwatch.StartNew();
@@ -45,7 +47,7 @@ public partial class SolarBoard : ObservableObject
         get => $"{sessionMilliAmpHours:+0.0000;-0.0000;0.0000} mAh";
     }
 
-    // Displays the time elapsed since the SolarBoard session timer started
+    //Displays the time elapsed since the SolarBoard session timer started
     public string SessionElapsedDisplay
     {
         get
@@ -55,13 +57,13 @@ public partial class SolarBoard : ObservableObject
         }
     }
 
-    // Text binding for MainPage battery status label (from BatteryStatus)
+    //Text binding for MainPage battery status label (from BatteryStatus)
     public string DirectionText
     {
         get => BatteryStatus;
     }
 
-    // Indicator color changes to match the battery status.
+    //Indicator color changes to match the battery status
     public Color DirectionColor
     {
         get
@@ -91,12 +93,6 @@ public partial class SolarBoard : ObservableObject
                 return Colors.Gray;
             }
         }
-    }
-
-    // Brush used for the indicator's glow
-    public Brush DirectionBrush
-    {
-        get => new SolidColorBrush(DirectionColor);
     }
 
     // ---------- [PROPERTIES] Battery current ----------
@@ -141,44 +137,78 @@ public partial class SolarBoard : ObservableObject
         sessionMilliAmpHours += CurrentMilliAmps * elapsedHours;
         OnPropertyChanged(nameof(SessionChargeDisplay));
 
+        string candidateBatteryStatus;
+
         //If the current is below the negative threshold, indicate discharging
         if (CurrentMilliAmps < -CurrentDeadzoneMilliAmps)
         {
-            BatteryStatus = "DISCHARGING";
+            candidateBatteryStatus = "DISCHARGING";
         }
 
         //If the battery isnt COMPLETELY charged, and the current is above the positive threshold indicate charging
         else if (CurrentMilliAmps > CurrentDeadzoneMilliAmps && batteryVoltage <= FullyChargedThreshold)
         {
-            BatteryStatus = "CHARGING";
+            candidateBatteryStatus = "CHARGING";
         }
 
         //If the battery isnt still charging, and the voltage is above the fully charged threshold indicate charged
         else if (batteryVoltage > NominalChargedThreshold)
         {
-            BatteryStatus = "CHARGED";
+            candidateBatteryStatus = "CHARGED";
         }
 
         //If the current is near zero, and the voltage is below the depleted threshold indicate depleted
         else if (currentIsNearZero && batteryVoltage < DepletedVoltageVolts)
         {
-            BatteryStatus = "DEPLETED";
+            candidateBatteryStatus = "DEPLETED";
         }
 
         //Go idle if there is no active status (like when board is disconnected)
         else
         {
-            BatteryStatus = "IDLE";
+            candidateBatteryStatus = "IDLE";
         }
 
-        //Calculate battery charge/discharge power in watts and update the display string
-        double powerWatts = batteryVoltage * Math.Abs(CurrentMilliAmps);
-        PowerDisplay = powerWatts.ToString("0.0 mW");
+        //To avoid flickering between statuses, wait for the new status to be held for 0.5 seconds before updating
+        //If the candidate status is the same as the current status, reset the pending status and timer
+        if (candidateBatteryStatus == BatteryStatus)
+        {
+            pendingBatteryStatus = "";
+            pendingStatusTimer.Reset();
+        }
+
+        else if (candidateBatteryStatus != pendingBatteryStatus)
+        {
+            pendingBatteryStatus = candidateBatteryStatus;
+            pendingStatusTimer.Restart();
+        }
+
+        //Wait 0.5 seconds before updating status
+        else if (pendingStatusTimer.Elapsed >= TimeSpan.FromSeconds(0.5))
+        {
+            BatteryStatus = pendingBatteryStatus;
+            pendingBatteryStatus = "";
+            pendingStatusTimer.Reset();
+        }
+
+        //Calculate battery charge/discharge power in milliwatts and update the display string
+        double powerMilliWatts = batteryVoltage * Math.Abs(CurrentMilliAmps);
+        PowerDisplay = powerMilliWatts.ToString("0.0 mW");
 
         OnPropertyChanged(nameof(SessionElapsedDisplay));
 
         OnPropertyChanged(nameof(DirectionText));
         OnPropertyChanged(nameof(DirectionColor));
-        OnPropertyChanged(nameof(DirectionBrush));
+    }
+
+    // [SOLAR] [SEND] build "###bbbb" + checksum for D06-D09.
+    // ControlPacket(true, true) returns "###0011194" (both LEDs on).
+    public static string ControlPacket(bool led1On, bool led2On, bool d08High = true, bool d09High = true)
+    {
+        string bits = $"{(led1On ? '0' : '1')}{(led2On ? '0' : '1')}{(d08High ? '1' : '0')}{(d09High ? '1' : '0')}";
+        int checksum = 0;
+        foreach (char c in bits)
+            checksum += c;                    // adds each character's ASCII code
+        return $"###{bits}{checksum % 1000:D3}";
     }
 }

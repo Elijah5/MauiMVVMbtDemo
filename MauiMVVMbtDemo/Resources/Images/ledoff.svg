@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="px" height="300px" viewBox="0 0 400 300" version="1.1">
+<defs>
+<filter id="alpha" filterUnits="objectBoundingBox" x="0%" y="0%" width="100%" height="100%">
+  <feColorMatrix type="matrix" in="SourceGraphic" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0"/>
+</filter>
+<mask id="mask0">
+  <g filter="url(#alpha)">
+<rect x="0" y="0" width="400" height="300" style="fill:rgb(0%,0%,0%);fill-opacity:0.788235;stroke:none;"/>
+  </g>
+</mask>
+<clipPath id="clip1">
+  <rect x="0" y="0" width="400" height="300"/>
+</clipPath>
+<g id="surface5" clip-path="url(#clip1)">
+<path style="fill-rule:nonzero;fill:rgb(50.196081%,0%,0%);fill-opacity:1;stroke-width:1.8332;stroke-linecap:butt;stroke-linejoin:miter;stroke:rgb(100%,100%,100%);stroke-opacity:1;stroke-miterlimit:4;" d="M 510.539062 336.085938 C 510.539062 336.085938 457.851562 360.476562 318.476562 342.507812 C 316.539062 334.101562 317.351562 305.226562 317.351562 305.226562 L 329.921875 300.773438 C 329.921875 300.773438 328.382812 127.359375 330.664062 112.734375 C 328.59375 94 365.226562 49.507812 405.851562 48.742188 C 459.992188 47.726562 487.070312 98.5625 486.117188 101.4375 C 492.328125 117.664062 498.796875 297.945312 498.796875 297.945312 L 509.65625 300.921875 L 510.539062 336.078125 Z M 510.539062 336.085938 " transform="matrix(0.5,0,0,0.5,0,0)"/>
+</g>
+<radialGradient id="radial0" gradientUnits="userSpaceOnUse" cx="341.733398" cy="119.922401" fx="341.733398" fy="119.922401" r="91.143898" gradientTransform="matrix(0.02155,0.6171,1.1023,-0.0385,63.715752,-176.245193)">
+<stop offset="0" style="stop-color:rgb(100%,100%,100%);stop-opacity:1;"/>
+<stop offset="1" style="stop-color:rgb(100%,100%,100%);stop-opacity:0;"/>
+</radialGradient>
+<mask id="mask1">
+  <g filter="url(#alpha)">
+<rect x="0" y="0" width="400" height="300" style="fill:rgb(0%,0%,0%);fill-opacity:0.596078;stroke:none;"/>
+  </g>
+</mask>
+<clipPath id="clip2">
+  <rect x="0" y="0" width="400" height="300"/>
+</clipPath>
+<g id="surface8" clip-path="url(#clip2)">
+<path style="fill-rule:nonzero;fill:rgb(80.000001%,80.000001%,80.000001%);fill-opacity:0.623529;stroke-width:1.8332;stroke-linecap:round;stroke-linejoin:round;stroke:rgb(80.000001%,80.000001%,80.000001%);stroke-opacity:1;stroke-miterlimit:4;" d="M 328.804688 303.742188 C 328.804688 303.742188 325.34375 304.226562 323.765625 304.78125 L 318.726562 306.554688 C 318.726562 306.554688 413.046875 320.421875 509.882812 302.367188 L 508.359375 301.859375 C 506.617188 301.265625 502.679688 300.304688 501.46875 299.890625 Z M 328.804688 303.742188 " transform="matrix(0.5,0,0,0.5,0,0)"/>
+</g>
+</defs>
+<g id="surface1">
+<path style="fill-rule:nonzero;fill:rgb(30.19608%,30.19608%,30.19608%);fill-opacity:1;stroke-width:1.8332;stroke-linecap:butt;stroke-linejoin:miter;stroke:rgb(0%,0%,0%);stroke-opacity:1;stroke-miterlimit:4;" d="M 395.125 328.21875 L 404.640625 305.929688 L 404.554688 273.757812 L 421.296875 267.34375 L 372.070312 234.0625 L 371.234375 205.296875 L 352.578125 204.148438 L 353.757812 244.75 L 373.703125 261.109375 L 370.742188 275.585938 L 347.523438 292.34375 L 342.359375 318.742188 L 372.234375 327.1875 L 374.015625 330.101562 L 381.828125 543.117188 L 398.132812 542.5 Z M 395.125 328.21875 " transform="matrix(0.5,0,0,0.5,0,0)"/>
+<path style="fill-rule:nonzero;fill:rgb(30.19608%,30.19608%,30.19608%);fill-opacity:1;stroke-width:1.8332;stroke-linecap:butt;stroke-linejoin:miter;stroke:rgb(0%,0%,0%);stroke-opacity:1;stroke-miterlimit:4;" d="M 458.757812 543.796875 L 451.5625 318.109375 L 450.398438 307.132812 L 435.148438 306.734375 L 432.804688 255.15625 L 383.796875 229.484375 L 382.335938 208.359375 L 480.414062 203.820312 L 479.15625 247.882812 L 467.726562 262.601562 L 496.875 304.09375 L 497.296875 318.46875 L 475.398438 322.492188 L 476.5 542.429688 Z M 458.757812 543.796875 " transform="matrix(0.5,0,0,0.5,0,0)"/>
+<use xlink:href="#surface5" mask="url(#mask0)"/>
+<path style=" stroke:none;fill-rule:nonzero;fill:url(#radial0);" d="M 254.667969 167.707031 C 254.667969 167.707031 228.816406 179.796875 160.414062 170.867188 C 159.464844 166.695312 159.859375 152.375 159.859375 152.375 L 166.027344 150.164062 C 166.027344 150.164062 165.242188 64.148438 166.359375 56.890625 C 165.339844 47.597656 183.3125 25.53125 203.246094 25.160156 C 229.816406 24.667969 243.113281 49.886719 242.644531 51.316406 C 245.695312 59.363281 248.898438 148.792969 248.898438 148.792969 L 254.226562 150.269531 L 254.664062 167.710938 Z M 254.667969 167.707031 "/>
+<use xlink:href="#surface8" mask="url(#mask1)"/>
+</g>
+</svg>

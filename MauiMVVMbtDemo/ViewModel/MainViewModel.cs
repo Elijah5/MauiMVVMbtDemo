@@ -309,37 +309,73 @@ public partial class MainViewModel : ObservableObject
 
     // ---------- [COMMAND] Send Control Text to Meadow ----------
     [RelayCommand]
-    async Task SendAsync()
+    public async Task<bool> SendPacketAsync(string messageOut)
     {
         ICharacteristic? characteristic = packetCharacteristic;
         if (characteristic == null)
         {
             SendStatus = "Not connected - connect first";
-            return;
+            return false;
         }
-
-        if (string.IsNullOrWhiteSpace(SendText))
+        if (string.IsNullOrWhiteSpace(messageOut))
         {
             SendStatus = "Nothing to send";
-            return;
+            return false;
         }
 
-        string message = SendText.Trim() + "\r\n";
-        byte[] messageBytes = Encoding.ASCII.GetBytes(message);
+        messageOut = messageOut.Trim() + "\r\n";
+        byte[] messageBytes = Encoding.ASCII.GetBytes(messageOut);
         if (messageBytes.Length > BleConstants.MAX_WRITE_LENGTH)
         {
             SendStatus = $"Too long - the Meadow accepts up to {BleConstants.MAX_WRITE_LENGTH} characters";
-            return;
+            return false;
         }
 
         try
         {
             await characteristic.WriteAsync(messageBytes);
-            SendStatus = $"Sent {message.TrimEnd()}";
+            SendStatus = $"Sent {messageOut.TrimEnd()}";
+            return true;
         }
         catch (Exception ex)
         {
             SendStatus = $"Send failed: {ex.Message}";
+            return false;
+        }
+    }
+
+    // ---------- [SOLAR] [SEND] LED picture buttons ----------
+    // One control packet sets both LEDs, so the app remembers each LED's state.
+    // Both LEDs are off after the Meadow powers up.
+    bool led1IsOn;
+    bool led2IsOn;
+
+    // file name of the picture each ImageButton shows
+    [ObservableProperty]
+    //Image source (LED Off): https://openclipart.org/detail/248019/red-led-lamp License: CC0 1.0
+    //Image source (LED On): https://openclipart.org/detail/248021/red-led-lamp-on License: CC0 1.0
+    string led1Image = "ledoff.png";
+
+    [ObservableProperty]
+    string led2Image = "ledoff.png";
+
+    // [RelayCommand] makes ToggleLed1Command and ToggleLed2Command (it drops "Async")
+    [RelayCommand]
+    Task ToggleLed1Async() => SetLedsAsync(!led1IsOn, led2IsOn);
+
+    [RelayCommand]
+    Task ToggleLed2Async() => SetLedsAsync(led1IsOn, !led2IsOn);
+
+    // Keep argument order aligned with ControlPacket: LED 1 first, then LED 2.
+    // Send the packet for both LEDs; change the state and pictures only if it was sent
+    async Task SetLedsAsync(bool led1On, bool led2On)
+    {
+        if (await SendPacketAsync(SolarBoard.ControlPacket(led1On, led2On)))
+        {
+            led1IsOn = led1On;
+            led2IsOn = led2On;
+            Led1Image = led1IsOn ? "ledon.png" : "ledoff.png";
+            Led2Image = led2IsOn ? "ledon.png" : "ledoff.png";
         }
     }
 
