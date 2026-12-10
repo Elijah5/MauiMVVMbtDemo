@@ -4,7 +4,7 @@
 public static class BleConstants
 {
     // Device identification
-    public const string DEVICE_NAME_FILTER = "Meadow";
+    public const string DEVICE_NAME_FILTER = "ElijahMeadowSolar"; //The name of the Bluetooth device to filter for during scanning. Name is set in bluetooth meadow firmware.
     public const ushort SERVICE_ID = 125;
     public const string PACKET_CHARACTERISTIC = "5a5a5a56-69ab-4a49-a2f2-de5b292458f3";
 

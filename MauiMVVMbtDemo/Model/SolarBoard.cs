@@ -12,24 +12,25 @@ public partial class SolarBoard : ObservableObject
     public const double R8Ohms = 10_000;
     public const double ShuntOhms = 0.1;
     public const double Gain = 1.0 + R8Ohms / R7Ohms;
-    public const double ZeroA5MilliVolts = 1242;
+    public const double ZeroA5MilliVolts = 1242; //Measured zero reading to calibrate the current sensor
 
     // ---------- [CONSTANTS] Battery status thresholds ----------
-    const double CurrentDeadzoneMilliAmps = 0.8;
-    const double FullyChargedThreshold = 2.85;
-    const double NominalChargedThreshold = 2.6;
-    const double DepletedVoltageVolts = 1.8;
+    const double CurrentDeadzoneMilliAmps = 0.8; //This is the threshold for the current to be considered "near zero" to avoid jitter in the UI. Any current below this value is treated as zero.
+    const double FullyChargedThreshold = 2.85;  //This is the voltage threshold for the battery to be considered fully charged. Any voltage above this value is treated as fully charged.
+    const double NominalChargedThreshold = 2.6; //This is the voltage threshold for the battery to be considered nominally charged. Any voltage above this value is treated as nominally charged.
+    const double DepletedVoltageVolts = 1.8; //This is the voltage threshold for the battery to be considered depleted. Any voltage below this value is treated as depleted.
+    //Under this voltage threshold, the status is set to DEPLEATED, and loads are disabled to prevent damage to the battery.
 
 
     // ---------- [FIELDS] Backing fields for observable properties ----------
-    string batteryStatus = "IDLE";
+    string batteryStatus = "IDLE"; //Default battery status is IDLE, which is used when the board is disconnected or not charging/discharging.
     string pendingBatteryStatus = "";
     double currentMilliAmps;
     string currentDisplay = "";
-    readonly Stopwatch pendingStatusTimer = new();
+    readonly Stopwatch pendingStatusTimer = new(); //Used to delay status updates to avoid flickering between statuses when the current is near zero.
 
     // ---------- [FIELDS] Session charge tracking ----------
-    readonly Stopwatch sessionTimer = Stopwatch.StartNew();
+    readonly Stopwatch sessionTimer = Stopwatch.StartNew(); //Used to track the elapsed time since the SolarBoard session started.
     double lastSessionElapsedHours;
     double sessionMilliAmpHours;
 
@@ -44,7 +45,7 @@ public partial class SolarBoard : ObservableObject
     // ---------- [PROPERTIES] Net charge accumulated this app session ----------
     public string SessionChargeDisplay
     {
-        get => $"{sessionMilliAmpHours:+0.0000;-0.0000;0.0000} mAh";
+        get => $"{sessionMilliAmpHours:+0.0000;-0.0000;0.0000} mAh"; //Displays the net charge accumulated this session in mAh, with a sign indicating charging or discharging.
     }
 
     // Numeric signed net mAh value used by the session graph.
@@ -149,7 +150,7 @@ public partial class SolarBoard : ObservableObject
         OnPropertyChanged(nameof(SessionChargeDisplay));
         OnPropertyChanged(nameof(SessionMilliAmpHours));
 
-        string candidateBatteryStatus;
+        string candidateBatteryStatus; //This holds the CURRENT battery status based on the readings below. It only updates to the UI if it is held for 0.5 seconds to debounce.
 
         //If the voltage is below the depleted threshold indicate depleted
         if (batteryVoltage < DepletedVoltageVolts)
