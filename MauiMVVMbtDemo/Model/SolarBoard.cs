@@ -18,7 +18,7 @@ public partial class SolarBoard : ObservableObject
     const double CurrentDeadzoneMilliAmps = 0.8;
     const double FullyChargedThreshold = 2.85;
     const double NominalChargedThreshold = 2.6;
-    const double DepletedVoltageVolts = 1.0;
+    const double DepletedVoltageVolts = 1.8;
 
 
     // ---------- [FIELDS] Backing fields for observable properties ----------
@@ -151,8 +151,14 @@ public partial class SolarBoard : ObservableObject
 
         string candidateBatteryStatus;
 
+        //If the voltage is below the depleted threshold indicate depleted
+        if (batteryVoltage < DepletedVoltageVolts)
+        {
+            candidateBatteryStatus = "DEPLETED";
+        }
+
         //If the current is below the negative threshold, indicate discharging
-        if (CurrentMilliAmps < -CurrentDeadzoneMilliAmps)
+        else if (CurrentMilliAmps < -CurrentDeadzoneMilliAmps)
         {
             candidateBatteryStatus = "DISCHARGING";
         }
@@ -167,12 +173,6 @@ public partial class SolarBoard : ObservableObject
         else if (batteryVoltage > NominalChargedThreshold)
         {
             candidateBatteryStatus = "CHARGED";
-        }
-
-        //If the current is near zero, and the voltage is below the depleted threshold indicate depleted
-        else if (currentIsNearZero && batteryVoltage < DepletedVoltageVolts)
-        {
-            candidateBatteryStatus = "DEPLETED";
         }
 
         //Go idle if there is no active status (like when board is disconnected)

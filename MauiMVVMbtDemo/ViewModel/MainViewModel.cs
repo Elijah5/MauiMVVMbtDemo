@@ -470,6 +470,7 @@ public partial class MainViewModel : ObservableObject
     // Both LEDs are off after the Meadow powers up.
     bool led1IsOn;
     bool led2IsOn;
+    bool turningLoadsOffForDepletedBattery;
 
     // file name of the picture each ImageButton shows
     [ObservableProperty]
@@ -500,6 +501,24 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
+    //Turn both LED loads off once the battery status holds depleated
+    async Task TurnLoadsOffForDepletedBatteryAsync()
+    {
+        if (turningLoadsOffForDepletedBattery || (!led1IsOn && !led2IsOn))
+            return;
+
+        turningLoadsOffForDepletedBattery = true;
+
+        try
+        {
+            await SetLedsAsync(false, false);
+        }
+        finally
+        {
+            turningLoadsOffForDepletedBattery = false;
+        }
+    }
+
     // ---------- [METHOD] Process Incoming Solar Packet ----------
     void ProcessPacket(string packet)
     {
@@ -527,6 +546,11 @@ public partial class MainViewModel : ObservableObject
         {
             SolarData.ParseSolarData(packet);
             SolarBoard.UpdateCurrent(SolarData.analogVoltage[5], SolarData.BatteryV);
+
+            //Shut the LEDs off if the board holds the depleated battery status for 0.5 seconds
+            if (SolarBoard.BatteryStatus == "DEPLETED")
+                _ = TurnLoadsOffForDepletedBatteryAsync();
+
             SolarData.ValidPacket = RawPacket;
             UpdateGraph();
             GoodPackets++;
