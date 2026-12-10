@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Maui.Graphics;
 using System.Diagnostics;
-
 namespace MauiMVVMbtDemo.Model;
 
 public partial class SolarBoard : ObservableObject
